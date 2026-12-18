@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: bop-api
+    runtime: go
+    plan: free
+    branch: main
+    rootDir: apps/api
+    buildCommand: go build -tags netgo -ldflags '-s -w' -o bin/server ./cmd/server && go build -tags netgo -ldflags '-s -w' -o bin/migrate ./cmd/migrate
+    startCommand: ./bin/migrate up && ./bin/server
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+  - type: web
+    name: bop
+    runtime: node
+    plan: free
+    branch: main
+    rootDir: apps/web
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
+    startCommand: node .output/server/index.mjs
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_API_URL
+        sync: false

@@ -1,0 +1,114 @@
+# Bop
+
+A song game for friends. Friends join a league. Each round is a mixtape with a theme. Everyone picks a song, everyone votes, points go on the league leaderboard, and the picks become a playlist.
+
+## Status
+
+Build order for v1. Each step works end to end before the next starts.
+
+1. **Skeleton: done, not yet committed.** Email-code login, display name, `GET /me` and `PUT /me/name`, `bop.players` table, PWA manifest and icons, CI, Render config. Real sign-in hasn't been tried yet: it needs the Supabase setup in the README.
+2. **Leagues: built, not yet committed.** Create a league (with songs and votes per player, and whether guests can join), share the invite link, join it as a player or guest. `bop.leagues` and `bop.league_players` reference `bop.players`, so a player picks a name before starting or joining a league.
+3. **Mixtapes: next.** Start one, pick songs from Spotify search, vote.
+4. Scoring and emails: the tick job, results, leaderboard.
+5. Save to Spotify.
+
+## Decisions
+
+- **Go API, no edge functions or FastAPI.** Same stack and layout as Pouch (`~/Dev/pouch`), the reference for any pattern not here yet.
+- **Shared Supabase project.** Bop's tables live in the `bop` schema, owned by `bop_api`. Users and the login email template are shared with the other apps.
+- **Email-code login, plus guests where the league allows it.** A league can let people join from the invite link with just a name (a Supabase anonymous session). Guests get no emails until they add an email, which keeps the same account. Starting a league needs an email. No Apple or Spotify sign-in. Spotify is connected later, only to save playlists.
+- **Spotify first** for search and export. Apple Music (there's already a paid developer account) and YouTube come after v1.
+- **"League" is the one name** for a group of players. Not "group".
+- **Plain shadcn** (`base-nova`, neutral), mobile first, installable PWA with no service worker.
+
+## v1: the whole loop, nothing extra
+
+v1 is done when one league of friends can run a full mixtape. They sign in, pick, vote, see results and get a Spotify playlist, with an email at each step.
+
+1. **Sign in** with an emailed code (Supabase OTP). First sign-in asks for a display name.
+2. **Create a league.** Name, songs per player (default 1), votes per player (default 3), points per vote, and podium points (default `3, 2, 1` for first to third). You get an invite link.
+3. **Join** by opening the invite link and signing in, or as a guest if the league allows it.
+4. **Start a mixtape.** The league owner sets a theme, when picking closes and when voting closes. Picking opens right away. Every player gets an email.
+5. **Pick songs.** Search Spotify and choose as many songs as the league allows. You can swap them until picking closes. A song can only be picked once per mixtape: if someone already picked it, you pick another.
+6. **Vote.** When picking closes, everyone gets an email. Each player has the league's votes per player, at most 1 per song, and can't vote for their own picks. Picks stay anonymous until results.
+7. **Results.** When voting closes, the API scores the mixtape and emails everyone. The results page shows rank, votes and points, and who picked what. The league page shows the running leaderboard.
+8. **Playlist.** On the mixtape page, "Save to Spotify" connects Spotify once and creates the playlist. Opening it again links to the same playlist.
+
+### Scoring
+
+`points = podium points for your rank + votes received × points per vote`
+
+- Rank is by votes received. Players with the same votes share a rank and get the same podium points.
+- A player who picked but didn't vote still gets their votes but gets no podium points.
+- Scoring is one transaction. It inserts `mixtape_results` and sets `mixtapes.scored_at`. Running it twice does nothing.
+- The league leaderboard is a query that sums `mixtape_results.points`. It isn't a stored table.
+
+### The tick
+
+The API has one job endpoint, `POST /jobs/tick`, protected by a shared secret. Supabase `pg_cron` calls it every 5 minutes with `pg_net`. Each call:
+
+- scores mixtapes whose voting has closed and that have no `scored_at`
+- sends the emails that are due and haven't been sent yet
+
+Each email is recorded in `mixtape_emails (mixtape_id, kind)`, so a mixtape never sends the same kind of email twice. Emails go through Resend.
+
+The cron lives in Supabase, not in the Go process, because Render's free plan puts the API to sleep. The tick request wakes it up.
+
+### Status
+
+A mixtape's status comes from its times, so there is no status column:
+
+| Now | Status |
+|---|---|
+| before `picks_close_at` | picking |
+| before `votes_close_at` | voting |
+| after, `scored_at` empty | scoring |
+| `scored_at` set | done |
+
+### Tables
+
+All in the `bop` schema.
+
+```
+players            user_id (auth.users), display_name
+leagues            id, name, owner_id, invite_code, picks_per_player, votes_per_player,
+                   points_per_vote, podium_points int[], allow_guests
+league_players     league_id, user_id, joined_at
+mixtapes           id, league_id, theme, picks_close_at, votes_close_at,
+                   picks_per_player, votes_per_player, points_per_vote, podium_points int[],
+                   scored_at
+picks              id, mixtape_id, user_id, spotify_track_id, title, artist, artwork_url
+                   unique (mixtape_id, spotify_track_id)
+votes              mixtape_id, voter_id, pick_id
+                   unique (voter_id, pick_id)
+mixtape_results    mixtape_id, user_id, votes, rank, points
+                   unique (mixtape_id, user_id)
+mixtape_emails     mixtape_id, kind (picking | voting | results), sent_at
+                   unique (mixtape_id, kind)
+spotify_accounts   user_id, spotify_user_id, refresh_token
+playlist_exports   mixtape_id, user_id, spotify_playlist_id
+                   unique (mixtape_id, user_id)
+```
+
+A mixtape copies the league's pick, vote and scoring settings when it's created, so changing the league later doesn't change old results.
+
+### Layout
+
+Same as Pouch:
+
+- `apps/api`: Go, chi, pgx, sqlc, goose. `cmd/server` and `cmd/migrate`.
+- `apps/web`: TanStack Start, shadcn, Supabase Auth in the browser. The API checks the Supabase token on every request.
+- `render.yaml`: `bop-api` (Go) and `bop` (web), both on the free plan.
+- Mobile first, and installable as a PWA (manifest and icons, no service worker).
+
+### Spotify limits
+
+New Spotify apps run in development mode, which allows only a small list of users, each added by hand in the Spotify dashboard. That's fine for one group of friends. Getting past it means applying for extended quota, which now requires a registered business with a large user base. Song search uses the app's own token, so it works for everyone, and only "Save to Spotify" is limited.
+
+## Later
+
+- Apple Music and YouTube playlist export, matching songs across services by ISRC
+- Automated leagues that start a new mixtape daily or weekly
+- More vote settings
+- In-app notifications
+- Achievements
