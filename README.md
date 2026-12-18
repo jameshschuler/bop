@@ -30,7 +30,7 @@ Bop shares a Supabase project with other apps. Its tables live in the `bop` sche
    ```
 
 4. Run `apps/api/sql/api-role.sql` again to hand the new table to `bop_api`.
-5. Set `DATABASE_URL` in `apps/api/.env` to the session pooler (port 5432) as `bop_api`. The API runs later migrations itself on deploy.
+5. Set `DATABASE_URL` in `apps/api/.env` to the session pooler (port 5432) as `bop_api`. The API runs later migrations itself, on `pnpm dev` and on deploy.
 
 ### Login
 

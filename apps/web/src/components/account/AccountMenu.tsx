@@ -51,13 +51,19 @@ export function AccountMenu() {
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
 						disabled={logOut.isPending}
+						closeOnClick={user.is_anonymous}
 						onClick={() =>
 							user.is_anonymous ? setConfirmingLogOut(true) : logOut.mutate()
 						}
 					>
 						<LogOutIcon className="text-muted-foreground" />
-						Log out
+						{logOut.isPending ? "Logging out…" : "Log out"}
 					</DropdownMenuItem>
+					{logOut.error && !user.is_anonymous && (
+						<p role="alert" className="px-2 py-1.5 text-sm text-destructive">
+							Couldn't log out. Try again.
+						</p>
+					)}
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<GuestLogOutDialog

@@ -41,7 +41,9 @@ export function GuestLogOutDialog({
 					<AlertDialogAction
 						variant="destructive"
 						disabled={logOut.isPending}
-						onClick={() => logOut.mutate()}
+						onClick={() =>
+							logOut.mutate(undefined, { onSuccess: () => onOpenChange(false) })
+						}
 					>
 						{logOut.isPending ? "Logging out…" : "Log out"}
 					</AlertDialogAction>
