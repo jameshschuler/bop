@@ -1,0 +1,13 @@
+{
+  "name": "bop",
+  "private": true,
+  "scripts": {
+    "postinstall": "pnpm --dir apps/web install",
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,green \"pnpm:dev:api\" \"pnpm:dev:web\"",
+    "dev:api": "cd apps/api && set -a && . ./.env && set +a && go run ./cmd/server",
+    "dev:web": "pnpm --dir apps/web dev"
+  },
+  "devDependencies": {
+    "concurrently": "10.0.7"
+  }
+}
