@@ -5,10 +5,67 @@
 package db
 
 import (
+	"database/sql/driver"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+type MixtapeStatus string
+
+const (
+	BopMixtapeStatusPicking MixtapeStatus = "picking"
+	BopMixtapeStatusVoting  MixtapeStatus = "voting"
+	BopMixtapeStatusScoring MixtapeStatus = "scoring"
+	BopMixtapeStatusDone    MixtapeStatus = "done"
+)
+
+func (e *MixtapeStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MixtapeStatus(s)
+	case string:
+		*e = MixtapeStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MixtapeStatus: %T", src)
+	}
+	return nil
+}
+
+type NullMixtapeStatus struct {
+	MixtapeStatus MixtapeStatus `json:"bopMixtapeStatus"`
+	Valid         bool          `json:"valid"` // Valid is true if MixtapeStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMixtapeStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.MixtapeStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MixtapeStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMixtapeStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MixtapeStatus), nil
+}
+
+func (e MixtapeStatus) Valid() bool {
+	switch e {
+	case BopMixtapeStatusPicking,
+		BopMixtapeStatusVoting,
+		BopMixtapeStatusScoring,
+		BopMixtapeStatusDone:
+		return true
+	}
+	return false
+}
 
 type League struct {
 	ID             uuid.UUID `json:"id"`
@@ -27,6 +84,32 @@ type LeaguePlayer struct {
 	LeagueID uuid.UUID `json:"leagueId"`
 	UserID   uuid.UUID `json:"userId"`
 	JoinedAt time.Time `json:"joinedAt"`
+}
+
+type Mixtape struct {
+	ID             uuid.UUID  `json:"id"`
+	LeagueID       uuid.UUID  `json:"leagueId"`
+	Theme          string     `json:"theme"`
+	PicksCloseAt   time.Time  `json:"picksCloseAt"`
+	VotesCloseAt   time.Time  `json:"votesCloseAt"`
+	PicksPerPlayer int32      `json:"picksPerPlayer"`
+	VotesPerPlayer int32      `json:"votesPerPlayer"`
+	PointsPerVote  int32      `json:"pointsPerVote"`
+	PodiumPoints   []int32    `json:"podiumPoints"`
+	ScoredAt       *time.Time `json:"scoredAt"`
+	CreatedAt      time.Time  `json:"createdAt"`
+}
+
+type Pick struct {
+	ID           uuid.UUID `json:"id"`
+	MixtapeID    uuid.UUID `json:"mixtapeId"`
+	UserID       uuid.UUID `json:"userId"`
+	AppleMusicID string    `json:"appleMusicId"`
+	ISRC         *string   `json:"isrc"`
+	Title        string    `json:"title"`
+	Artist       string    `json:"artist"`
+	ArtworkURL   *string   `json:"artworkUrl"`
+	CreatedAt    time.Time `json:"createdAt"`
 }
 
 type Player struct {

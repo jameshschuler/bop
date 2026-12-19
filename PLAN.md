@@ -6,33 +6,33 @@ A song game for friends. Friends join a league. Each round is a mixtape with a t
 
 Build order for v1. Each step works end to end before the next starts.
 
-1. **Skeleton: done, not yet committed.** Email-code login, display name, `GET /me` and `PUT /me/name`, `bop.players` table, PWA manifest and icons, CI, Render config. Real sign-in hasn't been tried yet: it needs the Supabase setup in the README.
-2. **Leagues: built, not yet committed.** Create a league (with songs and votes per player, and whether guests can join), share the invite link, join it as a player or guest. `bop.leagues` and `bop.league_players` reference `bop.players`, so a player picks a name before starting or joining a league.
-3. **Mixtapes: next.** Start one, pick songs from Spotify search, vote.
+1. **Skeleton: done.** Email-code login, display name, `GET /me` and `PUT /me/name`, `bop.players` table, PWA manifest and icons, CI, Render config. Real sign-in hasn't been tried yet: it needs the Supabase setup in the README.
+2. **Leagues: done.** Create a league (with songs and votes per player, and whether guests can join), share the invite link, join it as a player or guest. `bop.leagues` and `bop.league_players` reference `bop.players`, so a player picks a name before starting or joining a league.
+3. **Mixtapes: in progress.** The owner starts one with a theme and close times, and players pick and swap songs from Apple Music search. Voting is next.
 4. Scoring and emails: the tick job, results, leaderboard.
-5. Save to Spotify.
+5. Save to Apple Music.
 
 ## Decisions
 
 - **Go API, no edge functions or FastAPI.** Same stack and layout as Pouch (`~/Dev/pouch`), the reference for any pattern not here yet.
 - **Shared Supabase project.** Bop's tables live in the `bop` schema, owned by `bop_api`. Users and the login email template are shared with the other apps.
-- **Email-code login, plus guests where the league allows it.** A league can let people join from the invite link with just a name (a Supabase anonymous session). Guests get no emails until they add an email, which keeps the same account. Starting a league needs an email. No Apple or Spotify sign-in. Spotify is connected later, only to save playlists.
-- **Spotify first** for search and export. Apple Music (there's already a paid developer account) and YouTube come after v1.
+- **Email-code login, plus guests where the league allows it.** A league can let people join from the invite link with just a name (a Supabase anonymous session). Guests get no emails until they add an email, which keeps the same account. Starting a league needs an email. No Apple or Spotify sign-in. Apple Music is connected later, only to save playlists.
+- **Apple Music first** for search and export. There's already a paid developer account, and Spotify now refuses API requests unless the app's owner pays for Premium. Spotify and YouTube come after v1, matched by ISRC.
 - **"League" is the one name** for a group of players. Not "group".
 - **Plain shadcn** (`base-nova`, neutral), mobile first, installable PWA with no service worker.
 
 ## v1: the whole loop, nothing extra
 
-v1 is done when one league of friends can run a full mixtape. They sign in, pick, vote, see results and get a Spotify playlist, with an email at each step.
+v1 is done when one league of friends can run a full mixtape. They sign in, pick, vote, see results and get an Apple Music playlist, with an email at each step.
 
 1. **Sign in** with an emailed code (Supabase OTP). First sign-in asks for a display name.
 2. **Create a league.** Name, songs per player (default 1), votes per player (default 3), points per vote, and podium points (default `3, 2, 1` for first to third). You get an invite link.
 3. **Join** by opening the invite link and signing in, or as a guest if the league allows it.
 4. **Start a mixtape.** The league owner sets a theme, when picking closes and when voting closes. Picking opens right away. Every player gets an email.
-5. **Pick songs.** Search Spotify and choose as many songs as the league allows. You can swap them until picking closes. A song can only be picked once per mixtape: if someone already picked it, you pick another.
+5. **Pick songs.** Search Apple Music and choose as many songs as the league allows. You can swap them until picking closes. A song can only be picked once per mixtape: if someone already picked it, you pick another.
 6. **Vote.** When picking closes, everyone gets an email. Each player has the league's votes per player, at most 1 per song, and can't vote for their own picks. Picks stay anonymous until results.
 7. **Results.** When voting closes, the API scores the mixtape and emails everyone. The results page shows rank, votes and points, and who picked what. The league page shows the running leaderboard.
-8. **Playlist.** On the mixtape page, "Save to Spotify" connects Spotify once and creates the playlist. Opening it again links to the same playlist.
+8. **Playlist.** On the mixtape page, "Save to Apple Music" asks the player to allow Bop in MusicKit once and creates the playlist. Opening it again links to the same playlist.
 
 ### Scoring
 
@@ -77,16 +77,15 @@ league_players     league_id, user_id, joined_at
 mixtapes           id, league_id, theme, picks_close_at, votes_close_at,
                    picks_per_player, votes_per_player, points_per_vote, podium_points int[],
                    scored_at
-picks              id, mixtape_id, user_id, spotify_track_id, title, artist, artwork_url
-                   unique (mixtape_id, spotify_track_id)
+picks              id, mixtape_id, user_id, apple_music_id, isrc, title, artist, artwork_url
+                   unique (mixtape_id, apple_music_id)
 votes              mixtape_id, voter_id, pick_id
                    unique (voter_id, pick_id)
 mixtape_results    mixtape_id, user_id, votes, rank, points
                    unique (mixtape_id, user_id)
 mixtape_emails     mixtape_id, kind (picking | voting | results), sent_at
                    unique (mixtape_id, kind)
-spotify_accounts   user_id, spotify_user_id, refresh_token
-playlist_exports   mixtape_id, user_id, spotify_playlist_id
+playlist_exports   mixtape_id, user_id, apple_music_playlist_id
                    unique (mixtape_id, user_id)
 ```
 
@@ -101,13 +100,13 @@ Same as Pouch:
 - `render.yaml`: `bop-api` (Go) and `bop` (web), both on the free plan.
 - Mobile first, and installable as a PWA (manifest and icons, no service worker).
 
-### Spotify limits
+### Apple Music limits
 
-New Spotify apps run in development mode, which allows only a small list of users, each added by hand in the Spotify dashboard. That's fine for one group of friends. Getting past it means applying for extended quota, which now requires a registered business with a large user base. Song search uses the app's own token, so it works for everyone, and only "Save to Spotify" is limited.
+Song search uses Bop's own developer token, signed with a MusicKit key, so it works for everyone, with or without Apple Music. It searches one country's catalog, set by `APPLE_MUSIC_STOREFRONT`. Saving a playlist is different: the player needs an Apple Music subscription and allows Bop through MusicKit in the browser. Picks store the song's ISRC, so a later Spotify or YouTube export can find the same songs.
 
 ## Later
 
-- Apple Music and YouTube playlist export, matching songs across services by ISRC
+- Spotify and YouTube playlist export, matching songs across services by ISRC
 - Automated leagues that start a new mixtape daily or weekly
 - More vote settings
 - In-app notifications

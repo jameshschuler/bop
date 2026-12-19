@@ -8,6 +8,7 @@ import { ApiError } from "#/lib/http-errors";
 import { formatRules } from "#/lib/leagues";
 import { leagueQuery } from "#/lib/queries";
 import { InviteLink } from "./InviteLink";
+import { LeagueMixtapes } from "./LeagueMixtapes";
 import { LeaguePlayers } from "./LeaguePlayers";
 
 export function LeaguePage({ leagueId }: { leagueId: string }) {
@@ -51,6 +52,7 @@ export function LeaguePage({ leagueId }: { leagueId: string }) {
 					description="Get an email when picking opens, when voting opens and when results are in. It also keeps your picks if you switch phones."
 				/>
 			)}
+			<LeagueMixtapes league={league} isOwner={user?.id === league.ownerId} />
 			<InviteLink code={league.inviteCode} />
 			<LeaguePlayers players={league.players} ownerId={league.ownerId} />
 		</section>

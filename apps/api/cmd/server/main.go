@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jameshschuler/bop/apps/api/internal/applemusic"
 	"github.com/jameshschuler/bop/apps/api/internal/auth"
 	"github.com/jameshschuler/bop/apps/api/internal/config"
 	"github.com/jameshschuler/bop/apps/api/internal/db"
@@ -44,10 +45,14 @@ func run() error {
 		return fmt.Errorf("connect to database: %w", err)
 	}
 
+	appleMusic, err := applemusic.New(cfg.AppleMusicTeamID, cfg.AppleMusicKeyID, cfg.AppleMusicPrivateKey, cfg.AppleMusicStorefront)
+	if err != nil {
+		return err
+	}
 	supabase := auth.NewSupabase(cfg.SupabaseURL, cfg.SupabasePublishableKey)
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewHandler(db.New(pool), supabase.Middleware, cfg.AllowedOrigins),
+		Handler:           httpapi.NewHandler(db.New(pool), appleMusic, supabase.Middleware, cfg.AllowedOrigins),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

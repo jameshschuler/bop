@@ -16,6 +16,8 @@ import {
 	resendDelayMs,
 } from "#/lib/login";
 
+const slots = Array.from({ length: codeLength }, (_, i) => i);
+
 const submitLabels: Record<CodeKind, { idle: string; pending: string }> = {
 	login: { idle: "Log in", pending: "Logging in…" },
 	"add-email": { idle: "Save email", pending: "Saving…" },
@@ -77,12 +79,16 @@ export function LoginCodeForm({
 					onComplete={submit}
 					autoComplete="one-time-code"
 					autoFocus
+					containerClassName="justify-center"
 					disabled={verifyCode.isPending}
 				>
-					<InputOTPGroup>
-						{Array.from({ length: codeLength }, (_, i) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: slots are fixed positions
-							<InputOTPSlot key={i} index={i} className="size-10 text-base" />
+					<InputOTPGroup className="gap-2">
+						{slots.map((slot) => (
+							<InputOTPSlot
+								key={slot}
+								index={slot}
+								className="size-10 rounded-lg border text-base"
+							/>
 						))}
 					</InputOTPGroup>
 				</InputOTP>
