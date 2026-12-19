@@ -170,7 +170,8 @@ func TestGetLeague(t *testing.T) {
 		league: &db.GetLeagueForPlayerRow{
 			ID: testLeagueID, Name: "Friday Bangers", OwnerID: testUser.ID,
 			InviteCode: testInviteCode, PicksPerPlayer: 1, VotesPerPlayer: 3, PointsPerVote: 1, PodiumPoints: []int32{3, 2, 1}, AllowGuests: true,
-			Players: json.RawMessage(`[{"userId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","joinedAt":"2026-12-01T18:30:00+00:00"}]`),
+			Players:  json.RawMessage(`[{"userId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","joinedAt":"2026-12-01T18:30:00+00:00"}]`),
+			Mixtapes: json.RawMessage(`[{"id":"5a8c1e3f-7b2d-4f6a-9c1e-3b5d7f9a1c3e","theme":"Road trip","picksCloseAt":"2026-12-20T20:00:00+00:00","votesCloseAt":"2026-12-22T20:00:00+00:00","status":"picking"}]`),
 		},
 	}
 	srv := newTestServer(t, store)
@@ -182,7 +183,8 @@ func TestGetLeague(t *testing.T) {
 	}
 	want := `{"id":"0b6e3d1a-5c2f-4e8b-9a7d-3f1e2c4b6a8d","name":"Friday Bangers","ownerId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f",` +
 		`"inviteCode":"K3J7Q2M9XW4TB6RZ5NHC8DFPLY","picksPerPlayer":1,"votesPerPlayer":3,"pointsPerVote":1,"podiumPoints":[3,2,1],"allowGuests":true,` +
-		`"players":[{"userId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","joinedAt":"2026-12-01T18:30:00+00:00"}]}`
+		`"players":[{"userId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","joinedAt":"2026-12-01T18:30:00+00:00"}],` +
+		`"mixtapes":[{"id":"5a8c1e3f-7b2d-4f6a-9c1e-3b5d7f9a1c3e","theme":"Road trip","picksCloseAt":"2026-12-20T20:00:00+00:00","votesCloseAt":"2026-12-22T20:00:00+00:00","status":"picking"}]}`
 	if body != want {
 		t.Errorf("body = %s, want %s", body, want)
 	}

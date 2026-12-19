@@ -20,14 +20,22 @@ type Store interface {
 	GetLeagueForPlayer(ctx context.Context, arg db.GetLeagueForPlayerParams) (db.GetLeagueForPlayerRow, error)
 	GetInvite(ctx context.Context, inviteCode string) (db.GetInviteRow, error)
 	AddLeaguePlayer(ctx context.Context, arg db.AddLeaguePlayerParams) error
+	GetMixtapeStart(ctx context.Context, arg db.GetMixtapeStartParams) (db.GetMixtapeStartRow, error)
+	CreateMixtape(ctx context.Context, arg db.CreateMixtapeParams) (uuid.UUID, error)
+	GetMixtapeForPlayer(ctx context.Context, arg db.GetMixtapeForPlayerParams) (db.GetMixtapeForPlayerRow, error)
+	AddPick(ctx context.Context, arg db.AddPickParams) (db.AddPickRow, error)
+	RemovePick(ctx context.Context, arg db.RemovePickParams) (int64, error)
+	EndPicking(ctx context.Context, id uuid.UUID) (int64, error)
+	EndVoting(ctx context.Context, id uuid.UUID) (int64, error)
 }
 
 type Server struct {
 	store Store
+	songs Songs
 }
 
-func NewHandler(store Store, authenticate func(http.Handler) http.Handler, allowedOrigins []string) http.Handler {
-	s := &Server{store: store}
+func NewHandler(store Store, songs Songs, authenticate func(http.Handler) http.Handler, allowedOrigins []string) http.Handler {
+	s := &Server{store: store, songs: songs}
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID, middleware.Recoverer)
 	router.Use(cors.Handler(cors.Options{
@@ -50,6 +58,12 @@ func NewHandler(store Store, authenticate func(http.Handler) http.Handler, allow
 			r.Post("/leagues", handle(s.createLeague))
 			r.Get("/leagues/{leagueID}", handle(s.getLeague))
 			r.Post("/invites/{code}/join", handle(s.joinLeague))
+			r.Post("/leagues/{leagueID}/mixtapes", handle(s.startMixtape))
+			r.Get("/mixtapes/{mixtapeID}", handle(s.getMixtape))
+			r.Post("/mixtapes/{mixtapeID}/picks", handle(s.addPick))
+			r.Delete("/mixtapes/{mixtapeID}/picks/{pickID}", handle(s.removePick))
+			r.Post("/mixtapes/{mixtapeID}/end-stage", handle(s.endStage))
+			r.Get("/songs", handle(s.searchSongs))
 		})
 	})
 

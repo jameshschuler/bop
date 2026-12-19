@@ -27,6 +27,7 @@ export interface League {
 	podiumPoints: number[];
 	allowGuests: boolean;
 	players: LeaguePlayer[];
+	mixtapes: MixtapeSummary[];
 }
 
 export interface NewLeague {
@@ -48,4 +49,55 @@ export interface Invite {
 	ownerName: string;
 	playerCount: number;
 	allowGuests: boolean;
+}
+
+export type MixtapeStatus = "picking" | "voting" | "scoring" | "done";
+
+export interface MixtapeSummary {
+	id: string;
+	theme: string;
+	picksCloseAt: string;
+	votesCloseAt: string;
+	status: MixtapeStatus;
+}
+
+export interface Song {
+	id: string;
+	title: string;
+	artist: string;
+	artworkUrl: string | null;
+}
+
+export interface Pick {
+	id: string;
+	appleMusicId: string;
+	title: string;
+	artist: string;
+	artworkUrl: string | null;
+}
+
+export interface Mixtape extends MixtapeSummary {
+	leagueId: string;
+	leagueName: string;
+	ownerId: string;
+	picksPerPlayer: number;
+	votesPerPlayer: number;
+	players: MixtapePlayer[];
+	myPicks: Pick[];
+}
+
+export interface MixtapePlayer {
+	userId: string;
+	displayName: string;
+	picks: number;
+}
+
+export interface NewMixtape {
+	theme: string;
+	picksCloseAt: string;
+	votesCloseAt: string;
+}
+
+export interface MixtapeRef {
+	id: string;
 }

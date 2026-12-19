@@ -18,6 +18,14 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: APPLE_MUSIC_TEAM_ID
+        sync: false
+      - key: APPLE_MUSIC_KEY_ID
+        sync: false
+      - key: APPLE_MUSIC_PRIVATE_KEY
+        sync: false
+      - key: APPLE_MUSIC_STOREFRONT
+        value: us
 
   - type: web
     name: bop

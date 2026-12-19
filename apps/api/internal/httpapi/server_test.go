@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jameshschuler/bop/apps/api/internal/applemusic"
 	"github.com/jameshschuler/bop/apps/api/internal/auth"
 	"github.com/jameshschuler/bop/apps/api/internal/db"
 )
@@ -30,6 +31,93 @@ type fakeStore struct {
 	inviteErr error
 	joined    []db.AddLeaguePlayerParams
 	joinErr   error
+
+	mixtapeStart *db.GetMixtapeStartRow
+	mixtapes     []db.CreateMixtapeParams
+	mixtape      *db.GetMixtapeForPlayerRow
+	picks        []db.AddPickParams
+	pickErr      error
+	removed      []db.RemovePickParams
+	ended        []string
+	endedNothing bool
+}
+
+func (f *fakeStore) EndPicking(context.Context, uuid.UUID) (int64, error) {
+	return f.end("picking")
+}
+
+func (f *fakeStore) EndVoting(context.Context, uuid.UUID) (int64, error) {
+	return f.end("voting")
+}
+
+func (f *fakeStore) end(stage string) (int64, error) {
+	if f.endedNothing {
+		return 0, nil
+	}
+	f.ended = append(f.ended, stage)
+	return 1, nil
+}
+
+func (f *fakeStore) GetMixtapeStart(_ context.Context, arg db.GetMixtapeStartParams) (db.GetMixtapeStartRow, error) {
+	if f.mixtapeStart == nil || arg.LeagueID != testLeagueID {
+		return db.GetMixtapeStartRow{}, pgx.ErrNoRows
+	}
+	return *f.mixtapeStart, nil
+}
+
+func (f *fakeStore) CreateMixtape(_ context.Context, arg db.CreateMixtapeParams) (uuid.UUID, error) {
+	f.mixtapes = append(f.mixtapes, arg)
+	return testMixtapeID, nil
+}
+
+func (f *fakeStore) GetMixtapeForPlayer(_ context.Context, arg db.GetMixtapeForPlayerParams) (db.GetMixtapeForPlayerRow, error) {
+	if f.mixtape == nil || f.mixtape.ID != arg.ID {
+		return db.GetMixtapeForPlayerRow{}, pgx.ErrNoRows
+	}
+	return *f.mixtape, nil
+}
+
+func (f *fakeStore) AddPick(_ context.Context, arg db.AddPickParams) (db.AddPickRow, error) {
+	if f.pickErr != nil {
+		return db.AddPickRow{}, f.pickErr
+	}
+	f.picks = append(f.picks, arg)
+	return db.AddPickRow{ID: testPickID, AppleMusicID: arg.AppleMusicID, Title: arg.Title, Artist: arg.Artist, ArtworkURL: arg.ArtworkURL}, nil
+}
+
+func (f *fakeStore) RemovePick(_ context.Context, arg db.RemovePickParams) (int64, error) {
+	if arg.ID != testPickID {
+		return 0, nil
+	}
+	f.removed = append(f.removed, arg)
+	return 1, nil
+}
+
+type fakeSongs struct {
+	songs map[string]applemusic.Song
+	err   error
+}
+
+func (f fakeSongs) Search(context.Context, string) ([]applemusic.Song, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	songs := []applemusic.Song{}
+	for _, song := range f.songs {
+		songs = append(songs, song)
+	}
+	return songs, nil
+}
+
+func (f fakeSongs) Song(_ context.Context, id string) (applemusic.Song, error) {
+	if f.err != nil {
+		return applemusic.Song{}, f.err
+	}
+	song, ok := f.songs[id]
+	if !ok {
+		return applemusic.Song{}, applemusic.ErrNotFound
+	}
+	return song, nil
 }
 
 func (f *fakeStore) GetPlayerName(_ context.Context, userID uuid.UUID) (string, error) {
@@ -96,11 +184,16 @@ func signedInAs(user auth.User) func(http.Handler) http.Handler {
 	}
 }
 
-func newTestServerAs(t *testing.T, store *fakeStore, user auth.User) *httptest.Server {
+func newTestServerWith(t *testing.T, store *fakeStore, songs fakeSongs, user auth.User) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(NewHandler(store, signedInAs(user), []string{allowedOrigin}))
+	srv := httptest.NewServer(NewHandler(store, songs, signedInAs(user), []string{allowedOrigin}))
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+func newTestServerAs(t *testing.T, store *fakeStore, user auth.User) *httptest.Server {
+	t.Helper()
+	return newTestServerWith(t, store, fakeSongs{songs: testSongs}, user)
 }
 
 func newTestServer(t *testing.T, store *fakeStore) *httptest.Server {
@@ -159,7 +252,7 @@ func TestAPIRequiresAuthentication(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 		})
 	}
-	srv := httptest.NewServer(NewHandler(&fakeStore{}, reject, []string{allowedOrigin}))
+	srv := httptest.NewServer(NewHandler(&fakeStore{}, fakeSongs{}, reject, []string{allowedOrigin}))
 	t.Cleanup(srv.Close)
 
 	tests := []struct {
@@ -169,6 +262,8 @@ func TestAPIRequiresAuthentication(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/v1/me", http.StatusUnauthorized},
 		{http.MethodGet, "/api/v1/leagues", http.StatusUnauthorized},
+		{http.MethodGet, "/api/v1/songs?q=mgmt", http.StatusUnauthorized},
+		{http.MethodGet, "/api/v1/mixtapes/" + testMixtapeID.String(), http.StatusUnauthorized},
 		{http.MethodPost, "/api/v1/invites/" + testInviteCode + "/join", http.StatusUnauthorized},
 		{http.MethodGet, "/api/v1/invites/" + testInviteCode, http.StatusNotFound},
 	}

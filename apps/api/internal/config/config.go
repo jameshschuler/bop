@@ -12,6 +12,10 @@ type Config struct {
 	SupabaseURL            string
 	SupabasePublishableKey string
 	AllowedOrigins         []string
+	AppleMusicTeamID       string
+	AppleMusicKeyID        string
+	AppleMusicPrivateKey   string
+	AppleMusicStorefront   string
 }
 
 func Load() (Config, error) {
@@ -21,6 +25,10 @@ func Load() (Config, error) {
 		SupabaseURL:            os.Getenv("SUPABASE_URL"),
 		SupabasePublishableKey: os.Getenv("SUPABASE_PUBLISHABLE_KEY"),
 		AllowedOrigins:         splitList(getenv("ALLOWED_ORIGINS", "http://localhost:3100")),
+		AppleMusicTeamID:       os.Getenv("APPLE_MUSIC_TEAM_ID"),
+		AppleMusicKeyID:        os.Getenv("APPLE_MUSIC_KEY_ID"),
+		AppleMusicPrivateKey:   os.Getenv("APPLE_MUSIC_PRIVATE_KEY"),
+		AppleMusicStorefront:   getenv("APPLE_MUSIC_STOREFRONT", "us"),
 	}
 
 	var missing []string
@@ -32,6 +40,15 @@ func Load() (Config, error) {
 	}
 	if cfg.SupabasePublishableKey == "" {
 		missing = append(missing, "SUPABASE_PUBLISHABLE_KEY")
+	}
+	if cfg.AppleMusicTeamID == "" {
+		missing = append(missing, "APPLE_MUSIC_TEAM_ID")
+	}
+	if cfg.AppleMusicKeyID == "" {
+		missing = append(missing, "APPLE_MUSIC_KEY_ID")
+	}
+	if cfg.AppleMusicPrivateKey == "" {
+		missing = append(missing, "APPLE_MUSIC_PRIVATE_KEY")
 	}
 	if len(missing) > 0 {
 		return Config{}, errors.New("missing required env: " + strings.Join(missing, ", "))

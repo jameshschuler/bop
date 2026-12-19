@@ -3,7 +3,7 @@ import { LeaguePage } from "#/components/leagues/LeaguePage";
 import { PlayerGate } from "#/components/players/PlayerGate";
 import { requireSession } from "#/lib/login";
 
-export const Route = createFileRoute("/leagues/$leagueId")({
+export const Route = createFileRoute("/leagues/$leagueId/")({
 	ssr: false,
 	beforeLoad: requireSession,
 	component: LeagueRoute,
