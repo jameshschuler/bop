@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jameshschuler/bop/apps/api/internal/auth"
 	"github.com/jameshschuler/bop/apps/api/internal/db"
-	"github.com/jameshschuler/bop/apps/api/internal/mixtape"
+	"github.com/jameshschuler/bop/apps/api/internal/mix"
 )
 
 func (s *Server) addVote(w http.ResponseWriter, r *http.Request) error {
@@ -18,20 +18,20 @@ func (s *Server) addVote(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return notFound("pick not found")
 	}
-	found, err := s.mixtapeForPlayer(r)
+	found, err := s.mixForPlayer(r)
 	if err != nil {
 		return err
 	}
 	voterID := auth.FromContext(r.Context()).ID
-	target, err := s.store.GetVoteTarget(r.Context(), db.GetVoteTargetParams{PickID: pickID, MixtapeID: found.ID, VoterID: voterID})
+	target, err := s.store.GetVoteTarget(r.Context(), db.GetVoteTargetParams{PickID: pickID, MixID: found.ID, VoterID: voterID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound("pick not found")
 	}
 	if err != nil {
 		return fmt.Errorf("get vote target: %w", err)
 	}
-	switch err := mixtape.CanVote(found.Status, found.Picked, target.OwnerID == voterID, target.Voted, found.VotesUsed, found.VotesAllowed); {
-	case errors.Is(err, mixtape.ErrOwnPick), errors.Is(err, mixtape.ErrDidNotPick):
+	switch err := mix.CanVote(found.Status, found.Picked, target.OwnerID == voterID, target.Voted, found.VotesUsed, found.VotesAllowed); {
+	case errors.Is(err, mix.ErrOwnPick), errors.Is(err, mix.ErrDidNotPick):
 		return forbidden(err.Error())
 	case err != nil:
 		return conflict(err.Error())
@@ -40,7 +40,7 @@ func (s *Server) addVote(w http.ResponseWriter, r *http.Request) error {
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	}
-	added, err := s.store.AddVote(r.Context(), db.AddVoteParams{VoterID: voterID, PickID: pickID, MixtapeID: found.ID})
+	added, err := s.store.AddVote(r.Context(), db.AddVoteParams{VoterID: voterID, PickID: pickID, MixID: found.ID})
 	if err != nil {
 		return fmt.Errorf("add vote: %w", err)
 	}
@@ -56,14 +56,14 @@ func (s *Server) removeVote(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return notFound("pick not found")
 	}
-	found, err := s.mixtapeForPlayer(r)
+	found, err := s.mixForPlayer(r)
 	if err != nil {
 		return err
 	}
-	if err := mixtape.CanChangeVotes(found.Status); err != nil {
+	if err := mix.CanChangeVotes(found.Status); err != nil {
 		return conflict(err.Error())
 	}
-	err = s.store.RemoveVote(r.Context(), db.RemoveVoteParams{VoterID: auth.FromContext(r.Context()).ID, PickID: pickID, MixtapeID: found.ID})
+	err = s.store.RemoveVote(r.Context(), db.RemoveVoteParams{VoterID: auth.FromContext(r.Context()).ID, PickID: pickID, MixID: found.ID})
 	if err != nil {
 		return fmt.Errorf("remove vote: %w", err)
 	}

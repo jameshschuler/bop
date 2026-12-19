@@ -3,7 +3,7 @@ import { InvitePage } from "#/components/invites/InvitePage";
 
 export const Route = createFileRoute("/join/$code")({
 	ssr: false,
-	head: () => ({ meta: [{ title: "Join a league · Bop" }] }),
+	head: () => ({ meta: [{ title: "Join a club · Bop" }] }),
 	component: JoinRoute,
 });
 

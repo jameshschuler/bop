@@ -12,11 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ClubsNewRouteImport } from './routes/clubs/new'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
-import { Route as LeaguesNewRouteImport } from './routes/leagues/new'
-import { Route as MixtapesMixtapeIdRouteImport } from './routes/mixtapes/$mixtapeId'
-import { Route as LeaguesLeagueIdIndexRouteImport } from './routes/leagues/$leagueId/index'
-import { Route as LeaguesLeagueIdMixtapesNewRouteImport } from './routes/leagues/$leagueId/mixtapes/new'
+import { Route as MixesMixIdRouteImport } from './routes/mixes/$mixId'
+import { Route as ClubsClubIdIndexRouteImport } from './routes/clubs/$clubId/index'
+import { Route as ClubsClubIdMixesNewRouteImport } from './routes/clubs/$clubId/mixes/new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -33,63 +33,62 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClubsNewRoute = ClubsNewRouteImport.update({
+  id: '/clubs/new',
+  path: '/clubs/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
   id: '/join/$code',
   path: '/join/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LeaguesNewRoute = LeaguesNewRouteImport.update({
-  id: '/leagues/new',
-  path: '/leagues/new',
+const MixesMixIdRoute = MixesMixIdRouteImport.update({
+  id: '/mixes/$mixId',
+  path: '/mixes/$mixId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MixtapesMixtapeIdRoute = MixtapesMixtapeIdRouteImport.update({
-  id: '/mixtapes/$mixtapeId',
-  path: '/mixtapes/$mixtapeId',
+const ClubsClubIdIndexRoute = ClubsClubIdIndexRouteImport.update({
+  id: '/clubs/$clubId/',
+  path: '/clubs/$clubId/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LeaguesLeagueIdIndexRoute = LeaguesLeagueIdIndexRouteImport.update({
-  id: '/leagues/$leagueId/',
-  path: '/leagues/$leagueId/',
+const ClubsClubIdMixesNewRoute = ClubsClubIdMixesNewRouteImport.update({
+  id: '/clubs/$clubId/mixes/new',
+  path: '/clubs/$clubId/mixes/new',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LeaguesLeagueIdMixtapesNewRoute =
-  LeaguesLeagueIdMixtapesNewRouteImport.update({
-    id: '/leagues/$leagueId/mixtapes/new',
-    path: '/leagues/$leagueId/mixtapes/new',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/clubs/new': typeof ClubsNewRoute
   '/join/$code': typeof JoinCodeRoute
-  '/leagues/new': typeof LeaguesNewRoute
-  '/mixtapes/$mixtapeId': typeof MixtapesMixtapeIdRoute
-  '/leagues/$leagueId/': typeof LeaguesLeagueIdIndexRoute
-  '/leagues/$leagueId/mixtapes/new': typeof LeaguesLeagueIdMixtapesNewRoute
+  '/mixes/$mixId': typeof MixesMixIdRoute
+  '/clubs/$clubId/': typeof ClubsClubIdIndexRoute
+  '/clubs/$clubId/mixes/new': typeof ClubsClubIdMixesNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/clubs/new': typeof ClubsNewRoute
   '/join/$code': typeof JoinCodeRoute
-  '/leagues/new': typeof LeaguesNewRoute
-  '/mixtapes/$mixtapeId': typeof MixtapesMixtapeIdRoute
-  '/leagues/$leagueId': typeof LeaguesLeagueIdIndexRoute
-  '/leagues/$leagueId/mixtapes/new': typeof LeaguesLeagueIdMixtapesNewRoute
+  '/mixes/$mixId': typeof MixesMixIdRoute
+  '/clubs/$clubId': typeof ClubsClubIdIndexRoute
+  '/clubs/$clubId/mixes/new': typeof ClubsClubIdMixesNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/clubs/new': typeof ClubsNewRoute
   '/join/$code': typeof JoinCodeRoute
-  '/leagues/new': typeof LeaguesNewRoute
-  '/mixtapes/$mixtapeId': typeof MixtapesMixtapeIdRoute
-  '/leagues/$leagueId/': typeof LeaguesLeagueIdIndexRoute
-  '/leagues/$leagueId/mixtapes/new': typeof LeaguesLeagueIdMixtapesNewRoute
+  '/mixes/$mixId': typeof MixesMixIdRoute
+  '/clubs/$clubId/': typeof ClubsClubIdIndexRoute
+  '/clubs/$clubId/mixes/new': typeof ClubsClubIdMixesNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,42 +96,42 @@ export interface FileRouteTypes {
     | '/'
     | '/health'
     | '/login'
+    | '/clubs/new'
     | '/join/$code'
-    | '/leagues/new'
-    | '/mixtapes/$mixtapeId'
-    | '/leagues/$leagueId/'
-    | '/leagues/$leagueId/mixtapes/new'
+    | '/mixes/$mixId'
+    | '/clubs/$clubId/'
+    | '/clubs/$clubId/mixes/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/health'
     | '/login'
+    | '/clubs/new'
     | '/join/$code'
-    | '/leagues/new'
-    | '/mixtapes/$mixtapeId'
-    | '/leagues/$leagueId'
-    | '/leagues/$leagueId/mixtapes/new'
+    | '/mixes/$mixId'
+    | '/clubs/$clubId'
+    | '/clubs/$clubId/mixes/new'
   id:
     | '__root__'
     | '/'
     | '/health'
     | '/login'
+    | '/clubs/new'
     | '/join/$code'
-    | '/leagues/new'
-    | '/mixtapes/$mixtapeId'
-    | '/leagues/$leagueId/'
-    | '/leagues/$leagueId/mixtapes/new'
+    | '/mixes/$mixId'
+    | '/clubs/$clubId/'
+    | '/clubs/$clubId/mixes/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
+  ClubsNewRoute: typeof ClubsNewRoute
   JoinCodeRoute: typeof JoinCodeRoute
-  LeaguesNewRoute: typeof LeaguesNewRoute
-  MixtapesMixtapeIdRoute: typeof MixtapesMixtapeIdRoute
-  LeaguesLeagueIdIndexRoute: typeof LeaguesLeagueIdIndexRoute
-  LeaguesLeagueIdMixtapesNewRoute: typeof LeaguesLeagueIdMixtapesNewRoute
+  MixesMixIdRoute: typeof MixesMixIdRoute
+  ClubsClubIdIndexRoute: typeof ClubsClubIdIndexRoute
+  ClubsClubIdMixesNewRoute: typeof ClubsClubIdMixesNewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,6 +157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clubs/new': {
+      id: '/clubs/new'
+      path: '/clubs/new'
+      fullPath: '/clubs/new'
+      preLoaderRoute: typeof ClubsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$code': {
       id: '/join/$code'
       path: '/join/$code'
@@ -165,32 +171,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/leagues/new': {
-      id: '/leagues/new'
-      path: '/leagues/new'
-      fullPath: '/leagues/new'
-      preLoaderRoute: typeof LeaguesNewRouteImport
+    '/mixes/$mixId': {
+      id: '/mixes/$mixId'
+      path: '/mixes/$mixId'
+      fullPath: '/mixes/$mixId'
+      preLoaderRoute: typeof MixesMixIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mixtapes/$mixtapeId': {
-      id: '/mixtapes/$mixtapeId'
-      path: '/mixtapes/$mixtapeId'
-      fullPath: '/mixtapes/$mixtapeId'
-      preLoaderRoute: typeof MixtapesMixtapeIdRouteImport
+    '/clubs/$clubId/': {
+      id: '/clubs/$clubId/'
+      path: '/clubs/$clubId'
+      fullPath: '/clubs/$clubId/'
+      preLoaderRoute: typeof ClubsClubIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/leagues/$leagueId/': {
-      id: '/leagues/$leagueId/'
-      path: '/leagues/$leagueId'
-      fullPath: '/leagues/$leagueId/'
-      preLoaderRoute: typeof LeaguesLeagueIdIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/leagues/$leagueId/mixtapes/new': {
-      id: '/leagues/$leagueId/mixtapes/new'
-      path: '/leagues/$leagueId/mixtapes/new'
-      fullPath: '/leagues/$leagueId/mixtapes/new'
-      preLoaderRoute: typeof LeaguesLeagueIdMixtapesNewRouteImport
+    '/clubs/$clubId/mixes/new': {
+      id: '/clubs/$clubId/mixes/new'
+      path: '/clubs/$clubId/mixes/new'
+      fullPath: '/clubs/$clubId/mixes/new'
+      preLoaderRoute: typeof ClubsClubIdMixesNewRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -200,11 +199,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,
+  ClubsNewRoute: ClubsNewRoute,
   JoinCodeRoute: JoinCodeRoute,
-  LeaguesNewRoute: LeaguesNewRoute,
-  MixtapesMixtapeIdRoute: MixtapesMixtapeIdRoute,
-  LeaguesLeagueIdIndexRoute: LeaguesLeagueIdIndexRoute,
-  LeaguesLeagueIdMixtapesNewRoute: LeaguesLeagueIdMixtapesNewRoute,
+  MixesMixIdRoute: MixesMixIdRoute,
+  ClubsClubIdIndexRoute: ClubsClubIdIndexRoute,
+  ClubsClubIdMixesNewRoute: ClubsClubIdMixesNewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

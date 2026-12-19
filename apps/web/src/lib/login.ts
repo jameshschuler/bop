@@ -67,7 +67,7 @@ export function loginErrorMessage(
 			return "Login emails aren't set up yet.";
 		case "email_exists":
 		case "user_already_exists":
-			return "That email already has an account. Use another one, or log in with it and leave your guest leagues behind.";
+			return "That email already has an account. Use another one, or log in with it and leave your guest clubs behind.";
 		case "anonymous_provider_disabled":
 			return "Guest joining is off. Log in with email instead.";
 	}

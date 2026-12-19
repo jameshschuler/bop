@@ -1,0 +1,44 @@
+import { useQuery } from "@tanstack/react-query";
+import { ErrorState } from "#/components/shared/ErrorState";
+import { Notice } from "#/components/shared/Notice";
+import { Skeleton } from "#/components/ui/skeleton";
+import { clubsQuery } from "#/lib/queries";
+import { ClubRow } from "./ClubRow";
+
+export function ClubList() {
+	const clubs = useQuery(clubsQuery);
+
+	if (clubs.isPending) {
+		return (
+			<output aria-label="Loading clubs" className="flex flex-col gap-2">
+				<Skeleton className="h-14 w-full" />
+				<Skeleton className="h-14 w-full" />
+			</output>
+		);
+	}
+	if (clubs.isError) {
+		return (
+			<ErrorState
+				message="Couldn't load your clubs."
+				onRetry={() => clubs.refetch()}
+			/>
+		);
+	}
+	if (clubs.data.length === 0) {
+		return (
+			<Notice
+				title="No clubs yet"
+				description="Start one, or open an invite link a friend sent you."
+			/>
+		);
+	}
+	return (
+		<ul className="flex flex-col gap-2">
+			{clubs.data.map((club) => (
+				<li key={club.id}>
+					<ClubRow club={club} />
+				</li>
+			))}
+		</ul>
+	);
+}

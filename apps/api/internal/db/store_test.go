@@ -13,9 +13,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jameshschuler/bop/apps/api/internal/db"
-	"github.com/jameshschuler/bop/apps/api/internal/mixtape"
+	"github.com/jameshschuler/bop/apps/api/internal/mix"
 )
 
 // These tests run against a throwaway Postgres with the migrations applied, as bop_api like the API.
@@ -75,26 +76,26 @@ func (d testDB) newPlayer(t *testing.T, name string) uuid.UUID {
 	return id
 }
 
-// newLeague makes a league owned by the first player, with every player in it, and one song per
+// newClub makes a club owned by the first player, with every player in it, and one song per
 // player and one vote each.
-func (d testDB) newLeague(t *testing.T, players ...uuid.UUID) uuid.UUID {
+func (d testDB) newClub(t *testing.T, players ...uuid.UUID) uuid.UUID {
 	t.Helper()
 	var id uuid.UUID
-	d.scan(t, &id, `insert into bop.leagues (name, owner_id, invite_code, picks_per_player, votes_per_player, points_per_vote, podium_points)
+	d.scan(t, &id, `insert into bop.clubs (name, owner_id, invite_code, picks_per_player, votes_per_player, points_per_vote, podium_points)
 		values ('Friday Bangers', $1, $2, 1, 1, 1, '{3,2,1}') returning id`, players[0], uuid.NewString())
 	for _, player := range players {
-		if _, err := d.pool.Exec(context.Background(), "insert into bop.league_players (league_id, user_id) values ($1, $2)", id, player); err != nil {
+		if _, err := d.pool.Exec(context.Background(), "insert into bop.club_players (club_id, user_id) values ($1, $2)", id, player); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return id
 }
 
-func (d testDB) newMixtape(t *testing.T, league uuid.UUID, picksIn, votesIn time.Duration) uuid.UUID {
+func (d testDB) newMix(t *testing.T, club uuid.UUID, picksIn, votesIn time.Duration) uuid.UUID {
 	t.Helper()
 	now := time.Now()
-	id, err := d.store.Queries.CreateMixtape(context.Background(), db.CreateMixtapeParams{
-		LeagueID: league, Theme: "Songs for a road trip", PicksCloseAt: now.Add(picksIn), VotesCloseAt: now.Add(votesIn),
+	id, err := d.store.Queries.CreateMix(context.Background(), db.CreateMixParams{
+		ClubID: club, Theme: "Songs for a road trip", PicksCloseAt: now.Add(picksIn), VotesCloseAt: now.Add(votesIn),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -102,17 +103,17 @@ func (d testDB) newMixtape(t *testing.T, league uuid.UUID, picksIn, votesIn time
 	return id
 }
 
-func (d testDB) newPick(t *testing.T, mixtape, player uuid.UUID) uuid.UUID {
+func (d testDB) newPick(t *testing.T, mix, player uuid.UUID) uuid.UUID {
 	t.Helper()
 	var id uuid.UUID
-	d.scan(t, &id, `insert into bop.picks (mixtape_id, user_id, apple_music_id, title, artist)
-		values ($1, $2, $3, 'Time to Pretend', 'MGMT') returning id`, mixtape, player, uuid.NewString())
+	d.scan(t, &id, `insert into bop.picks (mix_id, user_id, apple_music_id, title, artist)
+		values ($1, $2, $3, 'Time to Pretend', 'MGMT') returning id`, mix, player, uuid.NewString())
 	return id
 }
 
-func (d testDB) vote(t *testing.T, mixtape, voter, pick uuid.UUID) {
+func (d testDB) vote(t *testing.T, mix, voter, pick uuid.UUID) {
 	t.Helper()
-	if _, err := d.pool.Exec(context.Background(), "insert into bop.votes (mixtape_id, voter_id, pick_id) values ($1, $2, $3)", mixtape, voter, pick); err != nil {
+	if _, err := d.pool.Exec(context.Background(), "insert into bop.votes (mix_id, voter_id, pick_id) values ($1, $2, $3)", mix, voter, pick); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -158,31 +159,31 @@ func isNoRows(err error) bool {
 	return errors.Is(err, pgx.ErrNoRows)
 }
 
-func TestCreateMixtapeStartsOneAtATime(t *testing.T) {
+func TestCreateMixStartsOneAtATime(t *testing.T) {
 	d := newTestDB(t)
-	league := d.newLeague(t, d.newPlayer(t, "Ana"))
+	club := d.newClub(t, d.newPlayer(t, "Ana"))
 	now := time.Now()
 
 	wins := race(t, isNoRows, func(i int) (bool, error) {
-		_, err := d.store.CreateMixtape(context.Background(), db.CreateMixtapeParams{
-			LeagueID: league, Theme: fmt.Sprintf("Theme %d", i), PicksCloseAt: now.Add(time.Hour), VotesCloseAt: now.Add(2 * time.Hour),
+		_, err := d.store.CreateMix(context.Background(), db.CreateMixParams{
+			ClubID: club, Theme: fmt.Sprintf("Theme %d", i), PicksCloseAt: now.Add(time.Hour), VotesCloseAt: now.Add(2 * time.Hour),
 		})
 		return err == nil, err
 	})
 
 	if wins != 1 {
-		t.Errorf("started %d mixtapes, want 1", wins)
+		t.Errorf("started %d mixes, want 1", wins)
 	}
 }
 
 func TestAddPickKeepsTheLimit(t *testing.T) {
 	d := newTestDB(t)
 	ana := d.newPlayer(t, "Ana")
-	mixtape := d.newMixtape(t, d.newLeague(t, ana), time.Hour, 2*time.Hour)
+	mix := d.newMix(t, d.newClub(t, ana), time.Hour, 2*time.Hour)
 
 	wins := race(t, isNoRows, func(i int) (bool, error) {
 		_, err := d.store.AddPick(context.Background(), db.AddPickParams{
-			MixtapeID: mixtape, UserID: ana, AppleMusicID: fmt.Sprint(1440833098 + i), Title: "Kids", Artist: "MGMT", PicksPerPlayer: 1,
+			MixID: mix, UserID: ana, AppleMusicID: fmt.Sprint(1440833098 + i), Title: "Kids", Artist: "MGMT", PicksPerPlayer: 1,
 		})
 		return err == nil, err
 	})
@@ -199,18 +200,18 @@ func TestAddVoteKeepsTheLimit(t *testing.T) {
 	for i := range racers {
 		players = append(players, d.newPlayer(t, fmt.Sprintf("Player %d", i)))
 	}
-	mixtape := d.newMixtape(t, d.newLeague(t, players...), time.Hour, 2*time.Hour)
+	mix := d.newMix(t, d.newClub(t, players...), time.Hour, 2*time.Hour)
 	picks := make([]uuid.UUID, racers)
 	for i := range racers {
-		picks[i] = d.newPick(t, mixtape, players[i+1])
+		picks[i] = d.newPick(t, mix, players[i+1])
 	}
-	d.newPick(t, mixtape, ana)
-	if _, err := d.store.EndPicking(context.Background(), mixtape); err != nil {
+	d.newPick(t, mix, ana)
+	if _, err := d.store.EndPicking(context.Background(), mix); err != nil {
 		t.Fatal(err)
 	}
 
 	wins := race(t, isNoRows, func(i int) (bool, error) {
-		added, err := d.store.AddVote(context.Background(), db.AddVoteParams{MixtapeID: mixtape, VoterID: ana, PickID: picks[i]})
+		added, err := d.store.AddVote(context.Background(), db.AddVoteParams{MixID: mix, VoterID: ana, PickID: picks[i]})
 		return added == 1, err
 	})
 
@@ -222,14 +223,14 @@ func TestAddVoteKeepsTheLimit(t *testing.T) {
 func TestListTallies(t *testing.T) {
 	d := newTestDB(t)
 	ana, bo, cy := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo"), d.newPlayer(t, "Cy")
-	mixtape := d.newMixtape(t, d.newLeague(t, ana, bo, cy), time.Hour, 2*time.Hour)
-	anaPick, boPick := d.newPick(t, mixtape, ana), d.newPick(t, mixtape, bo)
-	d.newPick(t, mixtape, cy)
-	d.vote(t, mixtape, bo, anaPick)
-	d.vote(t, mixtape, cy, anaPick)
-	d.vote(t, mixtape, ana, boPick)
+	mix := d.newMix(t, d.newClub(t, ana, bo, cy), time.Hour, 2*time.Hour)
+	anaPick, boPick := d.newPick(t, mix, ana), d.newPick(t, mix, bo)
+	d.newPick(t, mix, cy)
+	d.vote(t, mix, bo, anaPick)
+	d.vote(t, mix, cy, anaPick)
+	d.vote(t, mix, ana, boPick)
 
-	tallies, err := d.store.ListTallies(context.Background(), mixtape)
+	tallies, err := d.store.ListTallies(context.Background(), mix)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,57 +254,57 @@ func TestListTallies(t *testing.T) {
 	}
 }
 
-func scoringRow(mixtapeID uuid.UUID) db.ListMixtapesToScoreRow {
-	return db.ListMixtapesToScoreRow{ID: mixtapeID, PointsPerVote: 1, PodiumPoints: []int32{3, 2, 1}}
+func scoringRow(mixID uuid.UUID) db.ListMixesToScoreRow {
+	return db.ListMixesToScoreRow{ID: mixID, PointsPerVote: 1, PodiumPoints: []int32{3, 2, 1}}
 }
 
-func TestScoreMixtapeOnce(t *testing.T) {
+func TestScoreMixOnce(t *testing.T) {
 	d := newTestDB(t)
 	ana, bo := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo")
-	closed := d.newMixtape(t, d.newLeague(t, ana, bo), -2*time.Hour, -time.Hour)
+	closed := d.newMix(t, d.newClub(t, ana, bo), -2*time.Hour, -time.Hour)
 	d.vote(t, closed, bo, d.newPick(t, closed, ana))
 
 	scored := race(t, func(error) bool { return false }, func(int) (bool, error) {
-		return d.store.ScoreMixtape(context.Background(), scoringRow(closed), mixtape.Score)
+		return d.store.ScoreMix(context.Background(), scoringRow(closed), mix.Score)
 	})
 
 	if scored != 1 {
 		t.Errorf("scored %d times, want 1", scored)
 	}
 	var rows int
-	d.scan(t, &rows, "select count(*) from bop.mixtape_results where mixtape_id = $1", closed)
+	d.scan(t, &rows, "select count(*) from bop.mix_results where mix_id = $1", closed)
 	if rows != 1 {
 		t.Errorf("results rows = %d, want 1", rows)
 	}
 	var status string
-	d.scan(t, &status, "select bop.mixtape_status_now(picks_close_at, votes_close_at, scored_at)::text from bop.mixtapes where id = $1", closed)
+	d.scan(t, &status, "select bop.mix_status_now(picks_close_at, votes_close_at, scored_at)::text from bop.mixes where id = $1", closed)
 	if status != "done" {
 		t.Errorf("status = %s, want done", status)
 	}
 }
 
-func TestScoreMixtapeWaitsForVotingToClose(t *testing.T) {
+func TestScoreMixWaitsForVotingToClose(t *testing.T) {
 	d := newTestDB(t)
 	ana := d.newPlayer(t, "Ana")
-	open := d.newMixtape(t, d.newLeague(t, ana), -time.Hour, time.Hour)
+	open := d.newMix(t, d.newClub(t, ana), -time.Hour, time.Hour)
 	d.newPick(t, open, ana)
 
-	scored, err := d.store.ScoreMixtape(context.Background(), scoringRow(open), mixtape.Score)
+	scored, err := d.store.ScoreMix(context.Background(), scoringRow(open), mix.Score)
 
 	if err != nil || scored {
-		t.Fatalf("ScoreMixtape() = %v, %v, want false, nil", scored, err)
+		t.Fatalf("ScoreMix() = %v, %v, want false, nil", scored, err)
 	}
 	var rows int
-	d.scan(t, &rows, "select count(*) from bop.mixtape_results where mixtape_id = $1", open)
+	d.scan(t, &rows, "select count(*) from bop.mix_results where mix_id = $1", open)
 	if rows != 0 {
 		t.Errorf("results rows = %d, want 0", rows)
 	}
 }
 
-func TestScoreMixtapeCountsAVoteSavedWhileItWaits(t *testing.T) {
+func TestScoreMixCountsAVoteSavedWhileItWaits(t *testing.T) {
 	d := newTestDB(t)
 	ana, bo := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo")
-	closed := d.newMixtape(t, d.newLeague(t, ana, bo), -2*time.Hour, -time.Hour)
+	closed := d.newMix(t, d.newClub(t, ana, bo), -2*time.Hour, -time.Hour)
 	anaPick := d.newPick(t, closed, ana)
 	d.newPick(t, closed, bo)
 	ctx := context.Background()
@@ -312,16 +313,16 @@ func TestScoreMixtapeCountsAVoteSavedWhileItWaits(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if _, err := tx.Exec(ctx, "select id from bop.mixtapes where id = $1 for no key update", closed); err != nil {
+	if _, err := tx.Exec(ctx, "select id from bop.mixes where id = $1 for no key update", closed); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(ctx, "insert into bop.votes (mixtape_id, voter_id, pick_id) values ($1, $2, $3)", closed, bo, anaPick); err != nil {
+	if _, err := tx.Exec(ctx, "insert into bop.votes (mix_id, voter_id, pick_id) values ($1, $2, $3)", closed, bo, anaPick); err != nil {
 		t.Fatal(err)
 	}
 
 	done := make(chan error, 1)
 	go func() {
-		_, err := d.store.ScoreMixtape(ctx, scoringRow(closed), mixtape.Score)
+		_, err := d.store.ScoreMix(ctx, scoringRow(closed), mix.Score)
 		done <- err
 	}()
 	time.Sleep(200 * time.Millisecond)
@@ -333,7 +334,7 @@ func TestScoreMixtapeCountsAVoteSavedWhileItWaits(t *testing.T) {
 	}
 
 	var votes int
-	d.scan(t, &votes, "select votes from bop.mixtape_results where mixtape_id = $1 and user_id = $2", closed, ana)
+	d.scan(t, &votes, "select votes from bop.mix_results where mix_id = $1 and user_id = $2", closed, ana)
 	if votes != 1 {
 		t.Errorf("Ana's votes = %d, want 1", votes)
 	}
@@ -342,17 +343,17 @@ func TestScoreMixtapeCountsAVoteSavedWhileItWaits(t *testing.T) {
 func TestResultsAndStandings(t *testing.T) {
 	d := newTestDB(t)
 	ana, bo, cy := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo"), d.newPlayer(t, "Cy")
-	leagueID := d.newLeague(t, ana, bo, cy)
-	mixtapeID := d.newMixtape(t, leagueID, -2*time.Hour, -time.Hour)
-	anaPick, boPick := d.newPick(t, mixtapeID, ana), d.newPick(t, mixtapeID, bo)
-	d.vote(t, mixtapeID, bo, anaPick)
-	d.vote(t, mixtapeID, cy, anaPick)
-	d.vote(t, mixtapeID, ana, boPick)
-	if _, err := d.store.ScoreMixtape(context.Background(), scoringRow(mixtapeID), mixtape.Score); err != nil {
+	clubID := d.newClub(t, ana, bo, cy)
+	mixID := d.newMix(t, clubID, -2*time.Hour, -time.Hour)
+	anaPick, boPick := d.newPick(t, mixID, ana), d.newPick(t, mixID, bo)
+	d.vote(t, mixID, bo, anaPick)
+	d.vote(t, mixID, cy, anaPick)
+	d.vote(t, mixID, ana, boPick)
+	if _, err := d.store.ScoreMix(context.Background(), scoringRow(mixID), mix.Score); err != nil {
 		t.Fatal(err)
 	}
 
-	found, err := d.store.GetMixtapeForPlayer(context.Background(), db.GetMixtapeForPlayerParams{ID: mixtapeID, UserID: cy})
+	found, err := d.store.GetMixForPlayer(context.Background(), db.GetMixForPlayerParams{ID: mixID, UserID: cy})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +370,7 @@ func TestResultsAndStandings(t *testing.T) {
 	if err := json.Unmarshal(found.Results, &results); err != nil {
 		t.Fatal(err)
 	}
-	if found.Status != db.BopMixtapeStatusDone || len(results) != 2 {
+	if found.Status != db.BopMixStatusDone || len(results) != 2 {
 		t.Fatalf("status = %s, results = %+v, want done with 2 results", found.Status, results)
 	}
 	if r := results[0]; r.DisplayName != "Ana" || r.Rank != 1 || r.Votes != 2 || r.Points != 5 || len(r.Picks) != 1 || r.Picks[0].ID != anaPick || r.Picks[0].Votes != 2 {
@@ -379,7 +380,7 @@ func TestResultsAndStandings(t *testing.T) {
 		t.Errorf("second result = %+v, want Bo second with 3 points", r)
 	}
 
-	league, err := d.store.GetLeagueForPlayer(context.Background(), db.GetLeagueForPlayerParams{ID: leagueID, UserID: ana})
+	club, err := d.store.GetClubForPlayer(context.Background(), db.GetClubForPlayerParams{ID: clubID, UserID: ana})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +389,7 @@ func TestResultsAndStandings(t *testing.T) {
 		Rank        int
 		Points      int
 	}
-	if err := json.Unmarshal(league.Players, &standings); err != nil {
+	if err := json.Unmarshal(club.Players, &standings); err != nil {
 		t.Fatal(err)
 	}
 	want := []struct {
@@ -401,34 +402,34 @@ func TestResultsAndStandings(t *testing.T) {
 	}
 }
 
-func TestListMixtapesToScore(t *testing.T) {
+func TestListMixesToScore(t *testing.T) {
 	d := newTestDB(t)
 	ana := d.newPlayer(t, "Ana")
-	leagueID, otherLeagueID := d.newLeague(t, ana), d.newLeague(t, ana)
-	scored := d.newMixtape(t, leagueID, -4*time.Hour, -3*time.Hour)
-	if _, err := d.store.ScoreMixtape(context.Background(), scoringRow(scored), mixtape.Score); err != nil {
+	clubID, otherClubID := d.newClub(t, ana), d.newClub(t, ana)
+	scored := d.newMix(t, clubID, -4*time.Hour, -3*time.Hour)
+	if _, err := d.store.ScoreMix(context.Background(), scoringRow(scored), mix.Score); err != nil {
 		t.Fatal(err)
 	}
-	closed := d.newMixtape(t, leagueID, -2*time.Hour, -time.Hour)
-	d.newMixtape(t, otherLeagueID, -2*time.Hour, -time.Hour)
+	closed := d.newMix(t, clubID, -2*time.Hour, -time.Hour)
+	d.newMix(t, otherClubID, -2*time.Hour, -time.Hour)
 
-	due, err := d.store.ListMixtapesToScore(context.Background(), leagueID)
+	due, err := d.store.ListMixesToScore(context.Background(), clubID)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if len(due) != 1 || due[0].ID != closed || due[0].PointsPerVote != 1 || !slices.Equal(due[0].PodiumPoints, []int32{3, 2, 1}) {
-		t.Errorf("due = %+v, want only the closed, unscored mixtape in this league", due)
+		t.Errorf("due = %+v, want only the closed, unscored mix in this club", due)
 	}
 }
 
 func TestOnlyPlayersWhoPickedCanVote(t *testing.T) {
 	d := newTestDB(t)
 	ana, bo, late := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo"), d.newPlayer(t, "Late")
-	mixtapeID := d.newMixtape(t, d.newLeague(t, ana, bo, late), time.Hour, 2*time.Hour)
-	anaPick := d.newPick(t, mixtapeID, ana)
-	d.newPick(t, mixtapeID, bo)
-	if _, err := d.store.EndPicking(context.Background(), mixtapeID); err != nil {
+	mixID := d.newMix(t, d.newClub(t, ana, bo, late), time.Hour, 2*time.Hour)
+	anaPick := d.newPick(t, mixID, ana)
+	d.newPick(t, mixID, bo)
+	if _, err := d.store.EndPicking(context.Background(), mixID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -437,9 +438,53 @@ func TestOnlyPlayersWhoPickedCanVote(t *testing.T) {
 		voter uuid.UUID
 		want  int64
 	}{{"picked", bo, 1}, {"didn't pick", late, 0}} {
-		added, err := d.store.AddVote(context.Background(), db.AddVoteParams{MixtapeID: mixtapeID, VoterID: tt.voter, PickID: anaPick})
+		added, err := d.store.AddVote(context.Background(), db.AddVoteParams{MixID: mixID, VoterID: tt.voter, PickID: anaPick})
 		if err != nil || added != tt.want {
 			t.Errorf("%s: AddVote() = %d, %v, want %d", tt.name, added, err, tt.want)
 		}
+	}
+}
+
+func TestConstraintNames(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana := d.newPlayer(t, "Ana")
+	clubID := d.newClub(t, ana)
+	mixID := d.newMix(t, clubID, time.Hour, 2*time.Hour)
+	isrc := "USSM10703546"
+	pick := db.AddPickParams{MixID: mixID, UserID: ana, AppleMusicID: "1440833098", ISRC: &isrc, Title: "Kids", Artist: "MGMT", PicksPerPlayer: 5}
+	if _, err := d.store.AddPick(ctx, pick); err != nil {
+		t.Fatal(err)
+	}
+	stranger := uuid.New()
+
+	tests := []struct {
+		name       string
+		constraint string
+		run        func() error
+	}{
+		{"club owner who isn't a player", db.ClubOwnerKey, func() error {
+			_, err := d.store.CreateClub(ctx, db.CreateClubParams{Name: "Friday Bangers", OwnerID: stranger, InviteCode: uuid.NewString(), PicksPerPlayer: 1, VotesPerPlayer: 1, PodiumPoints: []int32{3}})
+			return err
+		}},
+		{"joining before picking a name", db.ClubPlayerUserKey, func() error {
+			return d.store.AddClubPlayer(ctx, db.AddClubPlayerParams{ClubID: clubID, UserID: stranger})
+		}},
+		{"same song", db.PickSongKey, func() error {
+			_, err := d.store.AddPick(ctx, db.AddPickParams{MixID: mixID, UserID: ana, AppleMusicID: pick.AppleMusicID, Title: "Kids", Artist: "MGMT", PicksPerPlayer: 5})
+			return err
+		}},
+		{"same recording under another ID", db.PickISRCKey, func() error {
+			_, err := d.store.AddPick(ctx, db.AddPickParams{MixID: mixID, UserID: ana, AppleMusicID: "1440833099", ISRC: &isrc, Title: "Kids", Artist: "MGMT", PicksPerPlayer: 5})
+			return err
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pgErr, ok := errors.AsType[*pgconn.PgError](tt.run())
+			if !ok || pgErr.ConstraintName != tt.constraint {
+				t.Errorf("error = %v, want a violation of %s", pgErr, tt.constraint)
+			}
+		})
 	}
 }

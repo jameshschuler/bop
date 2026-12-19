@@ -5,17 +5,17 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jameshschuler/bop/apps/api/internal/mixtape"
+	"github.com/jameshschuler/bop/apps/api/internal/mix"
 )
 
-func (s *Server) scoreLeague(ctx context.Context, leagueID uuid.UUID) error {
-	due, err := s.store.ListMixtapesToScore(ctx, leagueID)
+func (s *Server) scoreClub(ctx context.Context, clubID uuid.UUID) error {
+	due, err := s.store.ListMixesToScore(ctx, clubID)
 	if err != nil {
-		return fmt.Errorf("list mixtapes to score: %w", err)
+		return fmt.Errorf("list mixes to score: %w", err)
 	}
 	for _, m := range due {
-		if _, err := s.store.ScoreMixtape(ctx, m, mixtape.Score); err != nil {
-			return fmt.Errorf("score mixtape: %w", err)
+		if _, err := s.store.ScoreMix(ctx, m, mix.Score); err != nil {
+			return fmt.Errorf("score mix: %w", err)
 		}
 	}
 	return nil

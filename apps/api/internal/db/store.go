@@ -30,19 +30,19 @@ func inTx[T any](ctx context.Context, s *Store, fn func(q *Queries) (T, error)) 
 	return result, err
 }
 
-func (s *Store) CreateMixtape(ctx context.Context, arg CreateMixtapeParams) (uuid.UUID, error) {
+func (s *Store) CreateMix(ctx context.Context, arg CreateMixParams) (uuid.UUID, error) {
 	return inTx(ctx, s, func(q *Queries) (uuid.UUID, error) {
-		if err := q.LockLeague(ctx, arg.LeagueID); err != nil {
-			return uuid.Nil, fmt.Errorf("lock league: %w", err)
+		if err := q.LockClub(ctx, arg.ClubID); err != nil {
+			return uuid.Nil, fmt.Errorf("lock club: %w", err)
 		}
-		return q.CreateMixtape(ctx, arg)
+		return q.CreateMix(ctx, arg)
 	})
 }
 
 func (s *Store) AddPick(ctx context.Context, arg AddPickParams) (AddPickRow, error) {
 	return inTx(ctx, s, func(q *Queries) (AddPickRow, error) {
-		if err := q.LockMixtape(ctx, arg.MixtapeID); err != nil {
-			return AddPickRow{}, fmt.Errorf("lock mixtape: %w", err)
+		if err := q.LockMix(ctx, arg.MixID); err != nil {
+			return AddPickRow{}, fmt.Errorf("lock mix: %w", err)
 		}
 		return q.AddPick(ctx, arg)
 	})
@@ -50,17 +50,17 @@ func (s *Store) AddPick(ctx context.Context, arg AddPickParams) (AddPickRow, err
 
 func (s *Store) AddVote(ctx context.Context, arg AddVoteParams) (int64, error) {
 	return inTx(ctx, s, func(q *Queries) (int64, error) {
-		if err := q.LockMixtape(ctx, arg.MixtapeID); err != nil {
-			return 0, fmt.Errorf("lock mixtape: %w", err)
+		if err := q.LockMix(ctx, arg.MixID); err != nil {
+			return 0, fmt.Errorf("lock mix: %w", err)
 		}
 		return q.AddVote(ctx, arg)
 	})
 }
 
-// ScoreMixtape marks the mixtape scored before counting its votes, so a vote still waiting on the
-// mixtape's lock is either counted or refused. It reports false when the mixtape was already scored
+// ScoreMix marks the mix scored before counting its votes, so a vote still waiting on the
+// mix's lock is either counted or refused. It reports false when the mix was already scored
 // or voting hasn't closed.
-func (s *Store) ScoreMixtape(ctx context.Context, m ListMixtapesToScoreRow, score func(ListMixtapesToScoreRow, []ListTalliesRow) []AddResultParams) (bool, error) {
+func (s *Store) ScoreMix(ctx context.Context, m ListMixesToScoreRow, score func(ListMixesToScoreRow, []ListTalliesRow) []AddResultParams) (bool, error) {
 	return inTx(ctx, s, func(q *Queries) (bool, error) {
 		marked, err := q.MarkScored(ctx, m.ID)
 		if err != nil {

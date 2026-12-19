@@ -1,24 +1,24 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "#/lib/api";
-import { mixtapeQuery } from "#/lib/queries";
+import { mixQuery } from "#/lib/queries";
 
 interface ToggleVote {
 	pickId: string;
 	vote: boolean;
 }
 
-export function useToggleVote(mixtapeId: string) {
+export function useToggleVote(mixId: string) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
 		mutationFn: ({ pickId, vote }: ToggleVote) =>
 			api<void>(
-				`/mixtapes/${encodeURIComponent(mixtapeId)}/votes/${encodeURIComponent(pickId)}`,
+				`/mixes/${encodeURIComponent(mixId)}/votes/${encodeURIComponent(pickId)}`,
 				{ method: vote ? "PUT" : "DELETE" },
 			),
 		onSettled: () =>
 			queryClient.invalidateQueries({
-				queryKey: mixtapeQuery(mixtapeId).queryKey,
+				queryKey: mixQuery(mixId).queryKey,
 			}),
 	});
 }

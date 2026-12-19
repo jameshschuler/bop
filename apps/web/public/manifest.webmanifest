@@ -1,7 +1,7 @@
 {
 	"name": "Bop",
 	"short_name": "Bop",
-	"description": "Themed mixtapes with your friends.",
+	"description": "Themed mixes with your friends.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
