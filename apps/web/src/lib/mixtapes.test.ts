@@ -8,12 +8,12 @@ import {
 	formatDateTime,
 	formatDays,
 	formatMixtapeStatus,
-	formatPickProgress,
 	formatPicksLeft,
-	formatPlayerPicks,
+	formatVotesLeft,
 	isOpen,
 	type MixtapeForm,
 	parseMixtapeForm,
+	playerProgress,
 	refetchDelay,
 	tickInterval,
 } from "./mixtapes";
@@ -203,31 +203,66 @@ describe("isOpen", () => {
 	});
 });
 
-describe("formatPickProgress", () => {
-	const player = (picks: number) => ({
-		userId: "u",
-		displayName: "Sam",
-		picks,
+describe("playerProgress", () => {
+	const player = (
+		displayName: string,
+		picks: number,
+		votes: number,
+		votesAllowed = 3,
+	) => ({ userId: displayName, displayName, picks, votes, votesAllowed });
+	const base = {
+		picksPerPlayer: 2,
+		players: [player("Ana", 2, 3), player("Bo", 1, 1), player("Cy", 0, 0)],
+	};
+
+	it("shows who's picked while picking", () => {
+		expect(playerProgress({ ...base, status: "picking" })).toEqual({
+			title: "Who's picked",
+			summary: "1 of 3 done",
+			rows: [
+				{ userId: "Ana", displayName: "Ana", label: "Picked", done: true },
+				{ userId: "Bo", displayName: "Bo", label: "1 of 2", done: false },
+				{ userId: "Cy", displayName: "Cy", label: "Not yet", done: false },
+			],
+		});
+	});
+
+	it("shows who's voted while voting", () => {
+		expect(playerProgress({ ...base, status: "voting" })?.rows).toEqual([
+			{ userId: "Ana", displayName: "Ana", label: "Voted", done: true },
+			{ userId: "Bo", displayName: "Bo", label: "1 of 3", done: false },
+			{ userId: "Cy", displayName: "Cy", label: "Not yet", done: false },
+		]);
+	});
+
+	it("counts a player done once they use the votes they're allowed", () => {
+		const small = {
+			...base,
+			status: "voting" as const,
+			players: [player("Ana", 2, 2, 2), player("Bo", 1, 1, 2)],
+		};
+		expect(playerProgress(small)?.rows.map((row) => row.label)).toEqual([
+			"Voted",
+			"1 of 2",
+		]);
 	});
 
 	it.each([
-		["nobody picked", [player(0), player(0)], 1, "0 of 2 done"],
-		["one done", [player(1), player(0), player(0)], 1, "1 of 3 done"],
-		["half done doesn't count", [player(1), player(2)], 2, "1 of 2 done"],
-		["no players", [], 1, "0 of 0 done"],
-	])("%s", (_name, players, picksPerPlayer, want) => {
-		expect(formatPickProgress(players, picksPerPlayer)).toBe(want);
+		"scoring",
+		"done",
+	] as const)("has nothing to show when %s", (status) => {
+		expect(playerProgress({ ...base, status })).toBeNull();
 	});
 });
 
-describe("formatPlayerPicks", () => {
+describe("formatVotesLeft", () => {
 	it.each([
-		[0, 1, "Not yet"],
-		[1, 1, "Picked"],
-		[1, 3, "1 of 3"],
-		[3, 3, "Picked"],
-	])("%i picks of %i", (picks, picksPerPlayer, want) => {
-		expect(formatPlayerPicks(picks, picksPerPlayer)).toBe(want);
+		[0, 3, "You have 3 votes left."],
+		[2, 3, "You have 1 vote left."],
+		[3, 3, "You've used all your votes. Take one back to move it."],
+		[0, 0, "There's nothing to vote for but your own picks."],
+	])("%i used of %i", (used, allowed, want) => {
+		expect(formatVotesLeft(used, allowed)).toBe(want);
 	});
 });
 
@@ -246,6 +281,8 @@ describe("endStageCopy", () => {
 		userId: "u",
 		displayName: "Sam",
 		picks,
+		votes: 0,
+		votesAllowed: 0,
 	});
 
 	it.each([

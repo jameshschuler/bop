@@ -61,6 +61,31 @@ func (q *Queries) AddPick(ctx context.Context, arg AddPickParams) (AddPickRow, e
 	return i, err
 }
 
+const addVote = `-- name: AddVote :execrows
+insert into bop.votes (mixtape_id, voter_id, pick_id)
+select p.mixtape_id, $1, p.id
+from bop.picks p
+join bop.mixtapes m on m.id = p.mixtape_id
+where p.id = $2 and p.mixtape_id = $3 and p.user_id <> $1
+  and bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'voting'
+  and (select count(*) from bop.votes v where v.mixtape_id = $3 and v.voter_id = $1) < bop.votes_allowed($3, $1)
+on conflict (voter_id, pick_id) do nothing
+`
+
+type AddVoteParams struct {
+	VoterID   uuid.UUID `json:"voterId"`
+	PickID    uuid.UUID `json:"pickId"`
+	MixtapeID uuid.UUID `json:"mixtapeId"`
+}
+
+func (q *Queries) AddVote(ctx context.Context, arg AddVoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addVote, arg.VoterID, arg.PickID, arg.MixtapeID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createMixtape = `-- name: CreateMixtape :one
 insert into bop.mixtapes (league_id, theme, picks_close_at, votes_close_at, picks_per_player, votes_per_player, points_per_vote, podium_points)
 select l.id, $1, $2, $3, l.picks_per_player, l.votes_per_player, l.points_per_vote, l.podium_points
@@ -122,7 +147,9 @@ select m.id, m.league_id, l.name as league_name, l.owner_id, m.theme, m.picks_cl
   bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) as status,
   (
     select json_agg(json_build_object('userId', lp.user_id, 'displayName', pl.display_name,
-      'picks', (select count(*) from bop.picks p where p.mixtape_id = m.id and p.user_id = lp.user_id)) order by pl.display_name)
+      'picks', (select count(*) from bop.picks p where p.mixtape_id = m.id and p.user_id = lp.user_id),
+      'votes', (select count(*) from bop.votes v where v.mixtape_id = m.id and v.voter_id = lp.user_id),
+      'votesAllowed', bop.votes_allowed(m.id, lp.user_id)) order by pl.display_name)
     from bop.league_players lp
     join bop.players pl on pl.user_id = lp.user_id
     where lp.league_id = m.league_id
@@ -131,7 +158,16 @@ select m.id, m.league_id, l.name as league_name, l.owner_id, m.theme, m.picks_cl
     select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url) order by p.created_at)
     from bop.picks p
     where p.mixtape_id = m.id and p.user_id = $1
-  ), '[]')::json as my_picks
+  ), '[]')::json as my_picks,
+  (case when bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'picking' then '[]'::json else coalesce((
+    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url,
+      'mine', p.user_id = $1,
+      'voted', exists (select 1 from bop.votes v where v.pick_id = p.id and v.voter_id = $1)) order by md5(p.id::text))
+    from bop.picks p
+    where p.mixtape_id = m.id
+  ), '[]'::json) end)::json as ballot,
+  (select count(*) from bop.votes v where v.mixtape_id = m.id and v.voter_id = $1)::int as votes_used,
+  bop.votes_allowed(m.id, $1) as votes_allowed
 from bop.mixtapes m
 join bop.leagues l on l.id = m.league_id
 where m.id = $2
@@ -156,6 +192,9 @@ type GetMixtapeForPlayerRow struct {
 	Status         MixtapeStatus   `json:"status"`
 	Players        json.RawMessage `json:"players"`
 	MyPicks        json.RawMessage `json:"myPicks"`
+	Ballot         json.RawMessage `json:"ballot"`
+	VotesUsed      int32           `json:"votesUsed"`
+	VotesAllowed   int32           `json:"votesAllowed"`
 }
 
 func (q *Queries) GetMixtapeForPlayer(ctx context.Context, arg GetMixtapeForPlayerParams) (GetMixtapeForPlayerRow, error) {
@@ -174,6 +213,9 @@ func (q *Queries) GetMixtapeForPlayer(ctx context.Context, arg GetMixtapeForPlay
 		&i.Status,
 		&i.Players,
 		&i.MyPicks,
+		&i.Ballot,
+		&i.VotesUsed,
+		&i.VotesAllowed,
 	)
 	return i, err
 }
@@ -207,6 +249,31 @@ func (q *Queries) GetMixtapeStart(ctx context.Context, arg GetMixtapeStartParams
 	return i, err
 }
 
+const getVoteTarget = `-- name: GetVoteTarget :one
+select p.user_id as owner_id,
+  exists (select 1 from bop.votes v where v.pick_id = p.id and v.voter_id = $1) as voted
+from bop.picks p
+where p.id = $2 and p.mixtape_id = $3
+`
+
+type GetVoteTargetParams struct {
+	VoterID   uuid.UUID `json:"voterId"`
+	PickID    uuid.UUID `json:"pickId"`
+	MixtapeID uuid.UUID `json:"mixtapeId"`
+}
+
+type GetVoteTargetRow struct {
+	OwnerID uuid.UUID `json:"ownerId"`
+	Voted   bool      `json:"voted"`
+}
+
+func (q *Queries) GetVoteTarget(ctx context.Context, arg GetVoteTargetParams) (GetVoteTargetRow, error) {
+	row := q.db.QueryRow(ctx, getVoteTarget, arg.VoterID, arg.PickID, arg.MixtapeID)
+	var i GetVoteTargetRow
+	err := row.Scan(&i.OwnerID, &i.Voted)
+	return i, err
+}
+
 const removePick = `-- name: RemovePick :execrows
 delete from bop.picks
 where id = $1 and mixtape_id = $2 and user_id = $3
@@ -224,4 +291,23 @@ func (q *Queries) RemovePick(ctx context.Context, arg RemovePickParams) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const removeVote = `-- name: RemoveVote :exec
+delete from bop.votes v
+using bop.mixtapes m
+where v.voter_id = $1 and v.pick_id = $2 and v.mixtape_id = $3
+  and m.id = v.mixtape_id
+  and bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'voting'
+`
+
+type RemoveVoteParams struct {
+	VoterID   uuid.UUID `json:"voterId"`
+	PickID    uuid.UUID `json:"pickId"`
+	MixtapeID uuid.UUID `json:"mixtapeId"`
+}
+
+func (q *Queries) RemoveVote(ctx context.Context, arg RemoveVoteParams) error {
+	_, err := q.db.Exec(ctx, removeVote, arg.VoterID, arg.PickID, arg.MixtapeID)
+	return err
 }

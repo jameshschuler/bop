@@ -8,8 +8,8 @@ Build order for v1. Each step works end to end before the next starts.
 
 1. **Skeleton: done.** Email-code login, display name, `GET /me` and `PUT /me/name`, `bop.players` table, PWA manifest and icons, CI, Render config. Real sign-in hasn't been tried yet: it needs the Supabase setup in the README.
 2. **Leagues: done.** Create a league (with songs and votes per player, and whether guests can join), share the invite link, join it as a player or guest. `bop.leagues` and `bop.league_players` reference `bop.players`, so a player picks a name before starting or joining a league.
-3. **Mixtapes: in progress.** The owner starts one with a theme and close times, and players pick and swap songs from Apple Music search. Voting is next.
-4. Scoring and emails: the tick job, results, leaderboard.
+3. **Mixtapes: built.** The owner starts one with a theme and how many days picking and voting last, and can end either early. Players pick and swap songs from Apple Music search, then vote on everyone else's picks without seeing who picked what. `bop.votes` holds the votes.
+4. **Scoring and emails: next.** The tick job, results, leaderboard.
 5. Save to Apple Music.
 
 ## Decisions

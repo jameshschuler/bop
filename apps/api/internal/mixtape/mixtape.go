@@ -21,6 +21,9 @@ var (
 	ErrPickingClosed = errors.New("picking has closed")
 	ErrNotOwnerToEnd = errors.New("only the league owner can end picking or voting")
 	ErrNothingToEnd  = errors.New("picking and voting are already over")
+	ErrVotingClosed  = errors.New("voting isn't open")
+	ErrOwnPick       = errors.New("you can't vote for your own pick")
+	ErrNoVotesLeft   = errors.New("you've used all your votes, so remove one first")
 )
 
 type Settings struct {
@@ -73,6 +76,26 @@ func CanEndStage(owner bool, status db.MixtapeStatus) error {
 	}
 	if status != db.BopMixtapeStatusPicking && status != db.BopMixtapeStatusVoting {
 		return ErrNothingToEnd
+	}
+	return nil
+}
+
+func CanChangeVotes(status db.MixtapeStatus) error {
+	if status != db.BopMixtapeStatusVoting {
+		return ErrVotingClosed
+	}
+	return nil
+}
+
+func CanVote(status db.MixtapeStatus, ownPick, voted bool, votesUsed, votesAllowed int32) error {
+	if err := CanChangeVotes(status); err != nil {
+		return err
+	}
+	if ownPick {
+		return ErrOwnPick
+	}
+	if !voted && votesUsed >= votesAllowed {
+		return ErrNoVotesLeft
 	}
 	return nil
 }

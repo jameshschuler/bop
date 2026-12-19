@@ -27,6 +27,9 @@ type Store interface {
 	RemovePick(ctx context.Context, arg db.RemovePickParams) (int64, error)
 	EndPicking(ctx context.Context, id uuid.UUID) (int64, error)
 	EndVoting(ctx context.Context, id uuid.UUID) (int64, error)
+	GetVoteTarget(ctx context.Context, arg db.GetVoteTargetParams) (db.GetVoteTargetRow, error)
+	AddVote(ctx context.Context, arg db.AddVoteParams) (int64, error)
+	RemoveVote(ctx context.Context, arg db.RemoveVoteParams) error
 }
 
 type Server struct {
@@ -63,6 +66,8 @@ func NewHandler(store Store, songs Songs, authenticate func(http.Handler) http.H
 			r.Post("/mixtapes/{mixtapeID}/picks", handle(s.addPick))
 			r.Delete("/mixtapes/{mixtapeID}/picks/{pickID}", handle(s.removePick))
 			r.Post("/mixtapes/{mixtapeID}/end-stage", handle(s.endStage))
+			r.Put("/mixtapes/{mixtapeID}/votes/{pickID}", handle(s.addVote))
+			r.Delete("/mixtapes/{mixtapeID}/votes/{pickID}", handle(s.removeVote))
 			r.Get("/songs", handle(s.searchSongs))
 		})
 	})

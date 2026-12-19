@@ -6,10 +6,11 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { useAuthUser } from "#/hooks/useAuthUser";
 import { ApiError } from "#/lib/http-errors";
 import { mixtapeQuery } from "#/lib/queries";
+import { Ballot } from "./Ballot";
 import { EndStageButton } from "./EndStageButton";
 import { MixtapeStatusText } from "./MixtapeStatusText";
 import { MyPicks } from "./MyPicks";
-import { PickingPlayers } from "./PickingPlayers";
+import { PlayerProgress } from "./PlayerProgress";
 import { SongSearch } from "./SongSearch";
 
 export function MixtapePage({ mixtapeId }: { mixtapeId: string }) {
@@ -60,9 +61,13 @@ export function MixtapePage({ mixtapeId }: { mixtapeId: string }) {
 					<MixtapeStatusText mixtape={mixtape} />
 				</p>
 			</div>
-			<MyPicks mixtape={mixtape} />
+			{mixtape.status === "voting" ? (
+				<Ballot mixtape={mixtape} />
+			) : (
+				<MyPicks mixtape={mixtape} />
+			)}
 			{canPick && <SongSearch mixtape={mixtape} />}
-			{mixtape.status === "picking" && <PickingPlayers mixtape={mixtape} />}
+			<PlayerProgress mixtape={mixtape} />
 			{user?.id === mixtape.ownerId && <EndStageButton mixtape={mixtape} />}
 		</section>
 	);

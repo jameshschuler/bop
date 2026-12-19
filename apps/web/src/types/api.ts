@@ -84,12 +84,22 @@ export interface Mixtape extends MixtapeSummary {
 	votesPerPlayer: number;
 	players: MixtapePlayer[];
 	myPicks: Pick[];
+	ballot: BallotSong[];
+	votesUsed: number;
+	votesAllowed: number;
+}
+
+export interface BallotSong extends Pick {
+	mine: boolean;
+	voted: boolean;
 }
 
 export interface MixtapePlayer {
 	userId: string;
 	displayName: string;
 	picks: number;
+	votes: number;
+	votesAllowed: number;
 }
 
 export interface NewMixtape {

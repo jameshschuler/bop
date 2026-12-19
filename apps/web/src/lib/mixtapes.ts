@@ -136,22 +136,65 @@ export function isOpen(mixtape: Pick<MixtapeSummary, "status">): boolean {
 	return mixtape.status === "picking" || mixtape.status === "voting";
 }
 
-export function formatPickProgress(
-	players: MixtapePlayer[],
-	picksPerPlayer: number,
-): string {
-	const done = players.filter((player) => player.picks >= picksPerPlayer);
-	return `${done.length} of ${players.length} done`;
+export interface ProgressRow {
+	userId: string;
+	displayName: string;
+	label: string;
+	done: boolean;
 }
 
-export function formatPlayerPicks(
-	picks: number,
-	picksPerPlayer: number,
-): string {
-	if (picks >= picksPerPlayer) {
-		return "Picked";
+export interface PlayerProgress {
+	title: string;
+	summary: string;
+	rows: ProgressRow[];
+}
+
+function progressRow(
+	player: MixtapePlayer,
+	count: number,
+	needed: number,
+	doneLabel: string,
+): ProgressRow {
+	const done = count >= needed;
+	return {
+		userId: player.userId,
+		displayName: player.displayName,
+		done,
+		label: done ? doneLabel : count === 0 ? "Not yet" : `${count} of ${needed}`,
+	};
+}
+
+export function playerProgress(
+	mixtape: Pick<Mixtape, "status" | "players" | "picksPerPlayer">,
+): PlayerProgress | null {
+	let title: string;
+	let rows: ProgressRow[];
+	if (mixtape.status === "picking") {
+		title = "Who's picked";
+		rows = mixtape.players.map((player) =>
+			progressRow(player, player.picks, mixtape.picksPerPlayer, "Picked"),
+		);
+	} else if (mixtape.status === "voting") {
+		title = "Who's voted";
+		rows = mixtape.players.map((player) =>
+			progressRow(player, player.votes, player.votesAllowed, "Voted"),
+		);
+	} else {
+		return null;
 	}
-	return picks === 0 ? "Not yet" : `${picks} of ${picksPerPlayer}`;
+	const done = rows.filter((row) => row.done).length;
+	return { title, summary: `${done} of ${rows.length} done`, rows };
+}
+
+export function formatVotesLeft(used: number, allowed: number): string {
+	if (allowed === 0) {
+		return "There's nothing to vote for but your own picks.";
+	}
+	const left = allowed - used;
+	if (left <= 0) {
+		return "You've used all your votes. Take one back to move it.";
+	}
+	return `You have ${left} ${left === 1 ? "vote" : "votes"} left.`;
 }
 
 export function formatPicksLeft(picked: number, allowed: number): string {
