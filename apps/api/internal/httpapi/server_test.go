@@ -23,18 +23,18 @@ type fakeStore struct {
 	names   map[uuid.UUID]string
 	saveErr error
 
-	created   []db.CreateLeagueParams
+	created   []db.CreateClubParams
 	createErr error
-	leagues   []db.ListLeaguesForPlayerRow
-	league    *db.GetLeagueForPlayerRow
+	clubs     []db.ListClubsForPlayerRow
+	club      *db.GetClubForPlayerRow
 	invite    *db.GetInviteRow
 	inviteErr error
-	joined    []db.AddLeaguePlayerParams
+	joined    []db.AddClubPlayerParams
 	joinErr   error
 
-	mixtapeStart *db.GetMixtapeStartRow
-	mixtapes     []db.CreateMixtapeParams
-	mixtape      *db.GetMixtapeForPlayerRow
+	mixStart     *db.GetMixStartRow
+	mixes        []db.CreateMixParams
+	mix          *db.GetMixForPlayerRow
 	picks        []db.AddPickParams
 	pickErr      error
 	removed      []db.RemovePickParams
@@ -44,22 +44,22 @@ type fakeStore struct {
 	voteRefused  bool
 	votes        []db.AddVoteParams
 	unvotes      []db.RemoveVoteParams
-	mixtapeErr   error
+	mixErr       error
 
-	toScore  map[uuid.UUID][]db.ListMixtapesToScoreRow
+	toScore  map[uuid.UUID][]db.ListMixesToScoreRow
 	tallies  map[uuid.UUID][]db.ListTalliesRow
 	scored   map[uuid.UUID][]db.AddResultParams
 	scoreErr error
 }
 
-func (f *fakeStore) ListMixtapesToScore(_ context.Context, leagueID uuid.UUID) ([]db.ListMixtapesToScoreRow, error) {
+func (f *fakeStore) ListMixesToScore(_ context.Context, clubID uuid.UUID) ([]db.ListMixesToScoreRow, error) {
 	if f.scoreErr != nil {
 		return nil, f.scoreErr
 	}
-	return f.toScore[leagueID], nil
+	return f.toScore[clubID], nil
 }
 
-func (f *fakeStore) ScoreMixtape(_ context.Context, m db.ListMixtapesToScoreRow, score func(db.ListMixtapesToScoreRow, []db.ListTalliesRow) []db.AddResultParams) (bool, error) {
+func (f *fakeStore) ScoreMix(_ context.Context, m db.ListMixesToScoreRow, score func(db.ListMixesToScoreRow, []db.ListTalliesRow) []db.AddResultParams) (bool, error) {
 	if _, ok := f.scored[m.ID]; ok {
 		return false, nil
 	}
@@ -67,8 +67,8 @@ func (f *fakeStore) ScoreMixtape(_ context.Context, m db.ListMixtapesToScoreRow,
 		f.scored = map[uuid.UUID][]db.AddResultParams{}
 	}
 	f.scored[m.ID] = score(m, f.tallies[m.ID])
-	if f.mixtape != nil && f.mixtape.ID == m.ID {
-		f.mixtape.Status = db.BopMixtapeStatusDone
+	if f.mix != nil && f.mix.ID == m.ID {
+		f.mix.Status = db.BopMixStatusDone
 	}
 	return true, nil
 }
@@ -110,26 +110,26 @@ func (f *fakeStore) end(stage string) (int64, error) {
 	return 1, nil
 }
 
-func (f *fakeStore) GetMixtapeStart(_ context.Context, arg db.GetMixtapeStartParams) (db.GetMixtapeStartRow, error) {
-	if f.mixtapeStart == nil || arg.LeagueID != testLeagueID {
-		return db.GetMixtapeStartRow{}, pgx.ErrNoRows
+func (f *fakeStore) GetMixStart(_ context.Context, arg db.GetMixStartParams) (db.GetMixStartRow, error) {
+	if f.mixStart == nil || arg.ClubID != testClubID {
+		return db.GetMixStartRow{}, pgx.ErrNoRows
 	}
-	return *f.mixtapeStart, nil
+	return *f.mixStart, nil
 }
 
-func (f *fakeStore) CreateMixtape(_ context.Context, arg db.CreateMixtapeParams) (uuid.UUID, error) {
-	if f.mixtapeErr != nil {
-		return uuid.Nil, f.mixtapeErr
+func (f *fakeStore) CreateMix(_ context.Context, arg db.CreateMixParams) (uuid.UUID, error) {
+	if f.mixErr != nil {
+		return uuid.Nil, f.mixErr
 	}
-	f.mixtapes = append(f.mixtapes, arg)
-	return testMixtapeID, nil
+	f.mixes = append(f.mixes, arg)
+	return testMixID, nil
 }
 
-func (f *fakeStore) GetMixtapeForPlayer(_ context.Context, arg db.GetMixtapeForPlayerParams) (db.GetMixtapeForPlayerRow, error) {
-	if f.mixtape == nil || f.mixtape.ID != arg.ID {
-		return db.GetMixtapeForPlayerRow{}, pgx.ErrNoRows
+func (f *fakeStore) GetMixForPlayer(_ context.Context, arg db.GetMixForPlayerParams) (db.GetMixForPlayerRow, error) {
+	if f.mix == nil || f.mix.ID != arg.ID {
+		return db.GetMixForPlayerRow{}, pgx.ErrNoRows
 	}
-	return *f.mixtape, nil
+	return *f.mix, nil
 }
 
 func (f *fakeStore) AddPick(_ context.Context, arg db.AddPickParams) (db.AddPickRow, error) {
@@ -194,23 +194,23 @@ func (f *fakeStore) SetPlayerName(_ context.Context, arg db.SetPlayerNameParams)
 	return arg.DisplayName, nil
 }
 
-func (f *fakeStore) CreateLeague(_ context.Context, arg db.CreateLeagueParams) (uuid.UUID, error) {
+func (f *fakeStore) CreateClub(_ context.Context, arg db.CreateClubParams) (uuid.UUID, error) {
 	if f.createErr != nil {
 		return uuid.Nil, f.createErr
 	}
 	f.created = append(f.created, arg)
-	return testLeagueID, nil
+	return testClubID, nil
 }
 
-func (f *fakeStore) ListLeaguesForPlayer(context.Context, uuid.UUID) ([]db.ListLeaguesForPlayerRow, error) {
-	return f.leagues, nil
+func (f *fakeStore) ListClubsForPlayer(context.Context, uuid.UUID) ([]db.ListClubsForPlayerRow, error) {
+	return f.clubs, nil
 }
 
-func (f *fakeStore) GetLeagueForPlayer(_ context.Context, arg db.GetLeagueForPlayerParams) (db.GetLeagueForPlayerRow, error) {
-	if f.league == nil || f.league.ID != arg.ID || arg.UserID != testUser.ID {
-		return db.GetLeagueForPlayerRow{}, pgx.ErrNoRows
+func (f *fakeStore) GetClubForPlayer(_ context.Context, arg db.GetClubForPlayerParams) (db.GetClubForPlayerRow, error) {
+	if f.club == nil || f.club.ID != arg.ID || arg.UserID != testUser.ID {
+		return db.GetClubForPlayerRow{}, pgx.ErrNoRows
 	}
-	return *f.league, nil
+	return *f.club, nil
 }
 
 func (f *fakeStore) GetInvite(_ context.Context, inviteCode string) (db.GetInviteRow, error) {
@@ -223,7 +223,7 @@ func (f *fakeStore) GetInvite(_ context.Context, inviteCode string) (db.GetInvit
 	return *f.invite, nil
 }
 
-func (f *fakeStore) AddLeaguePlayer(_ context.Context, arg db.AddLeaguePlayerParams) error {
+func (f *fakeStore) AddClubPlayer(_ context.Context, arg db.AddClubPlayerParams) error {
 	if f.joinErr != nil {
 		return f.joinErr
 	}
@@ -321,9 +321,9 @@ func TestAPIRequiresAuthentication(t *testing.T) {
 		wantStatus int
 	}{
 		{http.MethodGet, "/api/v1/me", http.StatusUnauthorized},
-		{http.MethodGet, "/api/v1/leagues", http.StatusUnauthorized},
+		{http.MethodGet, "/api/v1/clubs", http.StatusUnauthorized},
 		{http.MethodGet, "/api/v1/songs?q=mgmt", http.StatusUnauthorized},
-		{http.MethodGet, "/api/v1/mixtapes/" + testMixtapeID.String(), http.StatusUnauthorized},
+		{http.MethodGet, "/api/v1/mixes/" + testMixID.String(), http.StatusUnauthorized},
 		{http.MethodPost, "/api/v1/invites/" + testInviteCode + "/join", http.StatusUnauthorized},
 		{http.MethodGet, "/api/v1/invites/" + testInviteCode, http.StatusNotFound},
 	}

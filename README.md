@@ -1,6 +1,6 @@
 # Bop
 
-A song game for friends. Each round is a mixtape with a theme: everyone picks a song, everyone votes, and the picks become a playlist. `PLAN.md` has what's being built.
+A song game for friends. Each round is a mix with a theme: everyone picks a song, everyone votes, and the picks become a playlist. `PLAN.md` has what's being built.
 
 - `apps/api`: Go API (chi, pgx, sqlc, goose)
 - `apps/web`: TanStack Start web app (shadcn on Base UI), installable as a PWA
@@ -49,7 +49,7 @@ Song search goes through the API with Bop's own Apple Music developer token, so 
 Email codes come from Supabase Auth. Because the project is shared:
 
 - The email templates are shared too, so they stay app-neutral. Bop needs three of them to send `{{ .Token }}` (the 6-digit code): Magic Link (returning players), Confirm signup (new players) and Change Email Address (guests adding an email).
-- Anonymous sign-ins must be on (Authentication → Sign In / Providers). Leagues can let guests join without an email.
+- Anonymous sign-ins must be on (Authentication → Sign In / Providers). Clubs can let guests join without an email.
 - Add the Bop URLs (`http://localhost:3100` and the Render URL) to the redirect allow list.
 - A person who already has an account in another app on this project signs in to Bop with the same account.
 

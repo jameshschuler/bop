@@ -27,8 +27,8 @@ export function GuestLogOutDialog({
 				<AlertDialogHeader>
 					<AlertDialogTitle>Log out of your guest account?</AlertDialogTitle>
 					<AlertDialogDescription>
-						Guests can't log back in. You'll lose your leagues and picks. Add
-						your email from a league page first to keep them.
+						Guests can't log back in. You'll lose your clubs and picks. Add your
+						email from a club page first to keep them.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{logOut.error && (

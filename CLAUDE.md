@@ -1,6 +1,6 @@
 # Repository Instructions
 
-Bop is a music league: players in a league each pick a song for a themed mixtape, vote on the picks, and score points. `apps/web` is the TanStack Start web app. `apps/api` is the Go API, backed by Supabase Postgres. See `PLAN.md` for what's being built.
+Bop is a song game: players in a club each pick a song for a themed mix, vote on the picks, and score points. `apps/web` is the TanStack Start web app. `apps/api` is the Go API, backed by Supabase Postgres. See `PLAN.md` for what's being built.
 
 ## Coding Style
 
@@ -25,7 +25,7 @@ Bop is a music league: players in a league each pick a song for a themed mixtape
 - **Fix the design, don't work around it.** When a change doesn't fit the current structure, reshape the structure instead of bolting on a special case, flag, or duplicate path. If the cleanup is large or unrelated, raise it and do it as a separate change rather than skipping it silently.
 - **Deep modules, simple interfaces.** A module should hide real complexity behind a small, obvious API. Avoid shallow layers that just pass calls through, and pull complexity down into the module so its callers stay simple.
 - **Put boundaries where change happens.** Keep code that changes together in one place, and keep domain rules out of UI components and HTTP handlers so they can evolve on their own.
-- **Name things after the domain.** Use the words the product uses (league, mixtape, pick, vote) so the code reads like the problem it solves, and use one name per concept everywhere.
+- **Name things after the domain.** Use the words the product uses (club, mix, pick, vote) so the code reads like the problem it solves, and use one name per concept everywhere.
 - **Make trade-offs visible.** When you knowingly take a shortcut, say so in the PR description with what it costs and when to revisit it. Don't leave hidden debt.
 - **Strategic isn't speculative.** Design for the change you can see coming, not every change you can imagine. KISS and YAGNI still apply: a clean, simple design is the long-term one.
 

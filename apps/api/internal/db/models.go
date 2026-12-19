@@ -12,69 +12,69 @@ import (
 	"github.com/google/uuid"
 )
 
-type MixtapeStatus string
+type MixStatus string
 
 const (
-	BopMixtapeStatusPicking MixtapeStatus = "picking"
-	BopMixtapeStatusVoting  MixtapeStatus = "voting"
-	BopMixtapeStatusScoring MixtapeStatus = "scoring"
-	BopMixtapeStatusDone    MixtapeStatus = "done"
+	BopMixStatusPicking MixStatus = "picking"
+	BopMixStatusVoting  MixStatus = "voting"
+	BopMixStatusScoring MixStatus = "scoring"
+	BopMixStatusDone    MixStatus = "done"
 )
 
-func (e *MixtapeStatus) Scan(src interface{}) error {
+func (e *MixStatus) Scan(src interface{}) error {
 	switch s := src.(type) {
 	case []byte:
-		*e = MixtapeStatus(s)
+		*e = MixStatus(s)
 	case string:
-		*e = MixtapeStatus(s)
+		*e = MixStatus(s)
 	default:
-		return fmt.Errorf("unsupported scan type for MixtapeStatus: %T", src)
+		return fmt.Errorf("unsupported scan type for MixStatus: %T", src)
 	}
 	return nil
 }
 
-type NullMixtapeStatus struct {
-	MixtapeStatus MixtapeStatus `json:"bopMixtapeStatus"`
-	Valid         bool          `json:"valid"` // Valid is true if MixtapeStatus is not NULL
+type NullMixStatus struct {
+	MixStatus MixStatus `json:"bopMixStatus"`
+	Valid     bool      `json:"valid"` // Valid is true if MixStatus is not NULL
 }
 
 // Scan implements the Scanner interface.
-func (ns *NullMixtapeStatus) Scan(value interface{}) error {
+func (ns *NullMixStatus) Scan(value interface{}) error {
 	if value == nil {
-		ns.MixtapeStatus, ns.Valid = "", false
+		ns.MixStatus, ns.Valid = "", false
 		return nil
 	}
 	ns.Valid = true
-	return ns.MixtapeStatus.Scan(value)
+	return ns.MixStatus.Scan(value)
 }
 
 // Value implements the driver Valuer interface.
-func (ns NullMixtapeStatus) Value() (driver.Value, error) {
+func (ns NullMixStatus) Value() (driver.Value, error) {
 	if !ns.Valid {
 		return nil, nil
 	}
-	return string(ns.MixtapeStatus), nil
+	return string(ns.MixStatus), nil
 }
 
-func (e MixtapeStatus) Valid() bool {
+func (e MixStatus) Valid() bool {
 	switch e {
-	case BopMixtapeStatusPicking,
-		BopMixtapeStatusVoting,
-		BopMixtapeStatusScoring,
-		BopMixtapeStatusDone:
+	case BopMixStatusPicking,
+		BopMixStatusVoting,
+		BopMixStatusScoring,
+		BopMixStatusDone:
 		return true
 	}
 	return false
 }
 
 type BopVote struct {
-	MixtapeID uuid.UUID `json:"mixtapeId"`
+	MixID     uuid.UUID `json:"mixId"`
 	VoterID   uuid.UUID `json:"voterId"`
 	PickID    uuid.UUID `json:"pickId"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
-type League struct {
+type Club struct {
 	ID             uuid.UUID `json:"id"`
 	Name           string    `json:"name"`
 	OwnerID        uuid.UUID `json:"ownerId"`
@@ -87,15 +87,15 @@ type League struct {
 	AllowGuests    bool      `json:"allowGuests"`
 }
 
-type LeaguePlayer struct {
-	LeagueID uuid.UUID `json:"leagueId"`
+type ClubPlayer struct {
+	ClubID   uuid.UUID `json:"clubId"`
 	UserID   uuid.UUID `json:"userId"`
 	JoinedAt time.Time `json:"joinedAt"`
 }
 
-type Mixtape struct {
+type Mix struct {
 	ID             uuid.UUID  `json:"id"`
-	LeagueID       uuid.UUID  `json:"leagueId"`
+	ClubID         uuid.UUID  `json:"clubId"`
 	Theme          string     `json:"theme"`
 	PicksCloseAt   time.Time  `json:"picksCloseAt"`
 	VotesCloseAt   time.Time  `json:"votesCloseAt"`
@@ -107,18 +107,18 @@ type Mixtape struct {
 	CreatedAt      time.Time  `json:"createdAt"`
 }
 
-type MixtapeResult struct {
-	MixtapeID uuid.UUID `json:"mixtapeId"`
-	UserID    uuid.UUID `json:"userId"`
-	Rank      int32     `json:"rank"`
-	Votes     int32     `json:"votes"`
-	Voted     bool      `json:"voted"`
-	Points    int32     `json:"points"`
+type MixResult struct {
+	MixID  uuid.UUID `json:"mixId"`
+	UserID uuid.UUID `json:"userId"`
+	Rank   int32     `json:"rank"`
+	Votes  int32     `json:"votes"`
+	Voted  bool      `json:"voted"`
+	Points int32     `json:"points"`
 }
 
 type Pick struct {
 	ID           uuid.UUID `json:"id"`
-	MixtapeID    uuid.UUID `json:"mixtapeId"`
+	MixID        uuid.UUID `json:"mixId"`
 	UserID       uuid.UUID `json:"userId"`
 	AppleMusicID string    `json:"appleMusicId"`
 	ISRC         *string   `json:"isrc"`

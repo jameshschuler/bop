@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ErrorState } from "#/components/shared/ErrorState";
 import { NotFound } from "#/components/shared/NotFound";
 import { Skeleton } from "#/components/ui/skeleton";
+import { formatPlayerCount } from "#/lib/clubs";
 import { ApiError } from "#/lib/http-errors";
-import { formatPlayerCount } from "#/lib/leagues";
 import { inviteQuery } from "#/lib/queries";
 import { InviteActions } from "./InviteActions";
 

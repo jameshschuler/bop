@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HomePage } from "#/components/home/HomePage";
 
 const description =
-	"Make themed mixtapes with friends. Pick songs, vote, and get the playlist.";
+	"Make themed mixes with friends. Pick songs, vote, and get the playlist.";
 
 export const Route = createFileRoute("/")({
 	head: () => ({

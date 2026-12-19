@@ -23,7 +23,7 @@ export function PlayerGate({ children }: { children: React.ReactNode }) {
 		return (
 			<Notice
 				title="Pick a name"
-				description="This is what your league sees next to your picks and on the leaderboard."
+				description="This is what your club sees next to your picks and on the leaderboard."
 			>
 				<NameForm name={null} />
 			</Notice>

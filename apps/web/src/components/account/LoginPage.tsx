@@ -30,7 +30,7 @@ export function LoginPage() {
 			{user?.is_anonymous && (
 				<Notice
 					title="You're playing as a guest"
-					description="Logging in to an account leaves your guest leagues behind. To keep them, add your email from a league page instead."
+					description="Logging in to an account leaves your guest clubs behind. To keep them, add your email from a club page instead."
 				/>
 			)}
 			<EmailCodeFlow kind="login" />
