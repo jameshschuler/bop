@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { MixtapeStatus } from "#/types/api";
 import {
 	closeTimes,
 	defaultMixtapeForm,
 	endStageCopy,
-	formatDateTime,
 	formatCountdown,
+	formatDateTime,
 	formatDays,
 	formatMixtapeStatus,
 	formatPickProgress,
@@ -16,7 +17,6 @@ import {
 	refetchDelay,
 	tickInterval,
 } from "./mixtapes";
-import type { MixtapeStatus } from "#/types/api";
 
 const now = new Date(2026, 11, 17, 18, 30);
 
