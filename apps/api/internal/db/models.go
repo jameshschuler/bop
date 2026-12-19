@@ -67,6 +67,13 @@ func (e MixtapeStatus) Valid() bool {
 	return false
 }
 
+type BopVote struct {
+	MixtapeID uuid.UUID `json:"mixtapeId"`
+	VoterID   uuid.UUID `json:"voterId"`
+	PickID    uuid.UUID `json:"pickId"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
 type League struct {
 	ID             uuid.UUID `json:"id"`
 	Name           string    `json:"name"`

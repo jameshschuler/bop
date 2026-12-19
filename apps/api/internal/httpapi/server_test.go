@@ -40,6 +40,31 @@ type fakeStore struct {
 	removed      []db.RemovePickParams
 	ended        []string
 	endedNothing bool
+	voteTargets  map[uuid.UUID]db.GetVoteTargetRow
+	voteRefused  bool
+	votes        []db.AddVoteParams
+	unvotes      []db.RemoveVoteParams
+}
+
+func (f *fakeStore) GetVoteTarget(_ context.Context, arg db.GetVoteTargetParams) (db.GetVoteTargetRow, error) {
+	target, ok := f.voteTargets[arg.PickID]
+	if !ok {
+		return db.GetVoteTargetRow{}, pgx.ErrNoRows
+	}
+	return target, nil
+}
+
+func (f *fakeStore) AddVote(_ context.Context, arg db.AddVoteParams) (int64, error) {
+	if f.voteRefused {
+		return 0, nil
+	}
+	f.votes = append(f.votes, arg)
+	return 1, nil
+}
+
+func (f *fakeStore) RemoveVote(_ context.Context, arg db.RemoveVoteParams) error {
+	f.unvotes = append(f.unvotes, arg)
+	return nil
 }
 
 func (f *fakeStore) EndPicking(context.Context, uuid.UUID) (int64, error) {
