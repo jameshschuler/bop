@@ -12,22 +12,22 @@ import (
 )
 
 const addResult = `-- name: AddResult :exec
-insert into bop.mixtape_results (mixtape_id, user_id, rank, votes, voted, points)
+insert into bop.mix_results (mix_id, user_id, rank, votes, voted, points)
 values ($1, $2, $3, $4, $5, $6)
 `
 
 type AddResultParams struct {
-	MixtapeID uuid.UUID `json:"mixtapeId"`
-	UserID    uuid.UUID `json:"userId"`
-	Rank      int32     `json:"rank"`
-	Votes     int32     `json:"votes"`
-	Voted     bool      `json:"voted"`
-	Points    int32     `json:"points"`
+	MixID  uuid.UUID `json:"mixId"`
+	UserID uuid.UUID `json:"userId"`
+	Rank   int32     `json:"rank"`
+	Votes  int32     `json:"votes"`
+	Voted  bool      `json:"voted"`
+	Points int32     `json:"points"`
 }
 
 func (q *Queries) AddResult(ctx context.Context, arg AddResultParams) error {
 	_, err := q.db.Exec(ctx, addResult,
-		arg.MixtapeID,
+		arg.MixID,
 		arg.UserID,
 		arg.Rank,
 		arg.Votes,
@@ -37,28 +37,28 @@ func (q *Queries) AddResult(ctx context.Context, arg AddResultParams) error {
 	return err
 }
 
-const listMixtapesToScore = `-- name: ListMixtapesToScore :many
+const listMixesToScore = `-- name: ListMixesToScore :many
 select id, points_per_vote, podium_points
-from bop.mixtapes
-where league_id = $1 and scored_at is null and votes_close_at <= now()
+from bop.mixes
+where club_id = $1 and scored_at is null and votes_close_at <= now()
 order by votes_close_at
 `
 
-type ListMixtapesToScoreRow struct {
+type ListMixesToScoreRow struct {
 	ID            uuid.UUID `json:"id"`
 	PointsPerVote int32     `json:"pointsPerVote"`
 	PodiumPoints  []int32   `json:"podiumPoints"`
 }
 
-func (q *Queries) ListMixtapesToScore(ctx context.Context, leagueID uuid.UUID) ([]ListMixtapesToScoreRow, error) {
-	rows, err := q.db.Query(ctx, listMixtapesToScore, leagueID)
+func (q *Queries) ListMixesToScore(ctx context.Context, clubID uuid.UUID) ([]ListMixesToScoreRow, error) {
+	rows, err := q.db.Query(ctx, listMixesToScore, clubID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListMixtapesToScoreRow{}
+	items := []ListMixesToScoreRow{}
 	for rows.Next() {
-		var i ListMixtapesToScoreRow
+		var i ListMixesToScoreRow
 		if err := rows.Scan(&i.ID, &i.PointsPerVote, &i.PodiumPoints); err != nil {
 			return nil, err
 		}
@@ -72,10 +72,10 @@ func (q *Queries) ListMixtapesToScore(ctx context.Context, leagueID uuid.UUID) (
 
 const listTallies = `-- name: ListTallies :many
 select p.user_id, count(v.pick_id)::int as votes,
-  exists (select 1 from bop.votes mine where mine.mixtape_id = $1 and mine.voter_id = p.user_id) as voted
+  exists (select 1 from bop.votes mine where mine.mix_id = $1 and mine.voter_id = p.user_id) as voted
 from bop.picks p
 left join bop.votes v on v.pick_id = p.id
-where p.mixtape_id = $1
+where p.mix_id = $1
 group by p.user_id
 `
 
@@ -85,8 +85,8 @@ type ListTalliesRow struct {
 	Voted  bool      `json:"voted"`
 }
 
-func (q *Queries) ListTallies(ctx context.Context, mixtapeID uuid.UUID) ([]ListTalliesRow, error) {
-	rows, err := q.db.Query(ctx, listTallies, mixtapeID)
+func (q *Queries) ListTallies(ctx context.Context, mixID uuid.UUID) ([]ListTalliesRow, error) {
+	rows, err := q.db.Query(ctx, listTallies, mixID)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func (q *Queries) ListTallies(ctx context.Context, mixtapeID uuid.UUID) ([]ListT
 }
 
 const markScored = `-- name: MarkScored :execrows
-update bop.mixtapes
+update bop.mixes
 set scored_at = now()
 where id = $1 and scored_at is null and votes_close_at <= now()
 `

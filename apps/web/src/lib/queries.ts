@@ -1,31 +1,24 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
-import type {
-	Invite,
-	League,
-	LeagueSummary,
-	Me,
-	Mixtape,
-	Song,
-} from "#/types/api";
+import type { Club, ClubSummary, Invite, Me, Mix, Song } from "#/types/api";
 import { api, publicApi } from "./api";
-import { refetchDelay } from "./mixtapes";
+import { refetchDelay } from "./mixes";
 
 export const meQuery = queryOptions({
 	queryKey: ["me"],
 	queryFn: () => api<Me>("/me"),
 });
 
-export const leaguesQuery = queryOptions({
-	queryKey: ["leagues"],
-	queryFn: () => api<LeagueSummary[]>("/leagues"),
+export const clubsQuery = queryOptions({
+	queryKey: ["clubs"],
+	queryFn: () => api<ClubSummary[]>("/clubs"),
 });
 
-export function leagueQuery(id: string) {
+export function clubQuery(id: string) {
 	return queryOptions({
-		queryKey: ["leagues", id],
-		queryFn: () => api<League>(`/leagues/${encodeURIComponent(id)}`),
+		queryKey: ["clubs", id],
+		queryFn: () => api<Club>(`/clubs/${encodeURIComponent(id)}`),
 		refetchInterval: (query) =>
-			refetchDelay(query.state.data?.mixtapes ?? [], new Date()),
+			refetchDelay(query.state.data?.mixes ?? [], new Date()),
 	});
 }
 
@@ -36,10 +29,10 @@ export function inviteQuery(code: string) {
 	});
 }
 
-export function mixtapeQuery(id: string) {
+export function mixQuery(id: string) {
 	return queryOptions({
-		queryKey: ["mixtapes", id],
-		queryFn: () => api<Mixtape>(`/mixtapes/${encodeURIComponent(id)}`),
+		queryKey: ["mixes", id],
+		queryFn: () => api<Mix>(`/mixes/${encodeURIComponent(id)}`),
 		refetchInterval: (query) =>
 			refetchDelay(query.state.data ? [query.state.data] : [], new Date()),
 	});

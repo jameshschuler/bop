@@ -129,12 +129,12 @@ describe("loginErrorMessage", () => {
 		[
 			authError("email_exists"),
 			"email",
-			"That email already has an account. Use another one, or log in with it and leave your guest leagues behind.",
+			"That email already has an account. Use another one, or log in with it and leave your guest clubs behind.",
 		],
 		[
 			authError("user_already_exists"),
 			"email",
-			"That email already has an account. Use another one, or log in with it and leave your guest leagues behind.",
+			"That email already has an account. Use another one, or log in with it and leave your guest clubs behind.",
 		],
 		[
 			authError("unexpected_failure"),
@@ -160,7 +160,7 @@ describe("loginErrorMessage", () => {
 describe("safeRedirect", () => {
 	it.each([
 		["/join/K3J7Q2M9", "/join/K3J7Q2M9"],
-		["/leagues/new?from=home", "/leagues/new?from=home"],
+		["/clubs/new?from=home", "/clubs/new?from=home"],
 		["//evil.example", undefined],
 		["/\\evil.example", undefined],
 		["https://evil.example", undefined],

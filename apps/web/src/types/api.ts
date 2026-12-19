@@ -3,14 +3,14 @@ export interface Me {
 	displayName: string | null;
 }
 
-export interface LeagueSummary {
+export interface ClubSummary {
 	id: string;
 	name: string;
 	ownerId: string;
 	playerCount: number;
 }
 
-export interface LeaguePlayer {
+export interface ClubPlayer {
 	userId: string;
 	displayName: string;
 	joinedAt: string;
@@ -18,7 +18,7 @@ export interface LeaguePlayer {
 	rank: number;
 }
 
-export interface League {
+export interface Club {
 	id: string;
 	name: string;
 	ownerId: string;
@@ -28,11 +28,11 @@ export interface League {
 	pointsPerVote: number;
 	podiumPoints: number[];
 	allowGuests: boolean;
-	players: LeaguePlayer[];
-	mixtapes: MixtapeSummary[];
+	players: ClubPlayer[];
+	mixes: MixSummary[];
 }
 
-export interface NewLeague {
+export interface NewClub {
 	name: string;
 	picksPerPlayer: number;
 	votesPerPlayer: number;
@@ -41,7 +41,7 @@ export interface NewLeague {
 	allowGuests: boolean;
 }
 
-export interface LeagueRef {
+export interface ClubRef {
 	id: string;
 }
 
@@ -53,14 +53,14 @@ export interface Invite {
 	allowGuests: boolean;
 }
 
-export type MixtapeStatus = "picking" | "voting" | "scoring" | "done";
+export type MixStatus = "picking" | "voting" | "scoring" | "done";
 
-export interface MixtapeSummary {
+export interface MixSummary {
 	id: string;
 	theme: string;
 	picksCloseAt: string;
 	votesCloseAt: string;
-	status: MixtapeStatus;
+	status: MixStatus;
 }
 
 export interface Song {
@@ -78,26 +78,26 @@ export interface Pick {
 	artworkUrl: string | null;
 }
 
-export interface Mixtape extends MixtapeSummary {
-	leagueId: string;
-	leagueName: string;
+export interface Mix extends MixSummary {
+	clubId: string;
+	clubName: string;
 	ownerId: string;
 	picksPerPlayer: number;
 	votesPerPlayer: number;
-	players: MixtapePlayer[];
+	players: MixPlayer[];
 	myPicks: Pick[];
 	ballot: BallotSong[];
 	picked: boolean;
 	votesUsed: number;
 	votesAllowed: number;
-	results: MixtapeResult[];
+	results: MixResult[];
 }
 
 export interface ResultPick extends Pick {
 	votes: number;
 }
 
-export interface MixtapeResult {
+export interface MixResult {
 	userId: string;
 	displayName: string;
 	rank: number;
@@ -112,7 +112,7 @@ export interface BallotSong extends Pick {
 	voted: boolean;
 }
 
-export interface MixtapePlayer {
+export interface MixPlayer {
 	userId: string;
 	displayName: string;
 	picks: number;
@@ -120,12 +120,12 @@ export interface MixtapePlayer {
 	votesAllowed: number;
 }
 
-export interface NewMixtape {
+export interface NewMix {
 	theme: string;
 	picksCloseAt: string;
 	votesCloseAt: string;
 }
 
-export interface MixtapeRef {
+export interface MixRef {
 	id: string;
 }

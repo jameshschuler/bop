@@ -13,28 +13,28 @@ var (
 	friendID      = uuid.MustParse("f2b4d6f8-1c3e-4a5b-9d1f-2b4d6f8a0c2e")
 )
 
-func votingMixtape(votesUsed int32) *db.GetMixtapeForPlayerRow {
-	mixtape := pickingMixtape(db.BopMixtapeStatusVoting)
-	mixtape.VotesPerPlayer = 3
-	mixtape.VotesAllowed = 3
-	mixtape.VotesUsed = votesUsed
-	mixtape.Picked = true
-	return mixtape
+func votingMix(votesUsed int32) *db.GetMixForPlayerRow {
+	mix := pickingMix(db.BopMixStatusVoting)
+	mix.VotesPerPlayer = 3
+	mix.VotesAllowed = 3
+	mix.VotesUsed = votesUsed
+	mix.Picked = true
+	return mix
 }
 
-func lateJoinerMixtape() *db.GetMixtapeForPlayerRow {
-	mixtape := votingMixtape(0)
-	mixtape.Picked = false
-	mixtape.VotesAllowed = 0
-	return mixtape
+func lateJoinerMix() *db.GetMixForPlayerRow {
+	mix := votingMix(0)
+	mix.Picked = false
+	mix.VotesAllowed = 0
+	return mix
 }
 
 func votePath(pickID string) string {
-	return "/api/v1/mixtapes/" + testMixtapeID.String() + "/votes/" + pickID
+	return "/api/v1/mixes/" + testMixID.String() + "/votes/" + pickID
 }
 
 func TestAddVote(t *testing.T) {
-	store := &fakeStore{mixtape: votingMixtape(1), voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}}}
+	store := &fakeStore{mix: votingMix(1), voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}}}
 	srv := newTestServer(t, store)
 
 	status, body := do(t, http.MethodPut, srv.URL+votePath(friendsPickID.String()), "")
@@ -42,7 +42,7 @@ func TestAddVote(t *testing.T) {
 	if status != http.StatusNoContent {
 		t.Fatalf("status = %d, want 204 (body %s)", status, body)
 	}
-	want := db.AddVoteParams{VoterID: testUser.ID, PickID: friendsPickID, MixtapeID: testMixtapeID}
+	want := db.AddVoteParams{VoterID: testUser.ID, PickID: friendsPickID, MixID: testMixID}
 	if len(store.votes) != 1 || store.votes[0] != want {
 		t.Errorf("votes = %+v, want %+v", store.votes, want)
 	}
@@ -51,22 +51,22 @@ func TestAddVote(t *testing.T) {
 func TestAddVoteRejects(t *testing.T) {
 	tests := []struct {
 		name       string
-		mixtape    *db.GetMixtapeForPlayerRow
+		mix        *db.GetMixForPlayerRow
 		pickID     string
 		wantStatus int
 		wantBody   string
 	}{
-		{"own pick", votingMixtape(0), testPickID.String(), http.StatusForbidden, `{"error":"you can't vote for your own pick"}`},
-		{"didn't pick", lateJoinerMixtape(), friendsPickID.String(), http.StatusForbidden, `{"error":"only players who picked a song can vote"}`},
-		{"no votes left", votingMixtape(3), friendsPickID.String(), http.StatusConflict, `{"error":"you've used all your votes, so remove one first"}`},
-		{"still picking", pickingMixtape(db.BopMixtapeStatusPicking), friendsPickID.String(), http.StatusConflict, `{"error":"voting isn't open"}`},
-		{"voting over", pickingMixtape(db.BopMixtapeStatusScoring), friendsPickID.String(), http.StatusConflict, `{"error":"voting isn't open"}`},
-		{"pick from another mixtape", votingMixtape(0), uuid.NewString(), http.StatusNotFound, `{"error":"pick not found"}`},
-		{"bad pick id", votingMixtape(0), "time-to-pretend", http.StatusNotFound, `{"error":"pick not found"}`},
+		{"own pick", votingMix(0), testPickID.String(), http.StatusForbidden, `{"error":"you can't vote for your own pick"}`},
+		{"didn't pick", lateJoinerMix(), friendsPickID.String(), http.StatusForbidden, `{"error":"only players who picked a song can vote"}`},
+		{"no votes left", votingMix(3), friendsPickID.String(), http.StatusConflict, `{"error":"you've used all your votes, so remove one first"}`},
+		{"still picking", pickingMix(db.BopMixStatusPicking), friendsPickID.String(), http.StatusConflict, `{"error":"voting isn't open"}`},
+		{"voting over", pickingMix(db.BopMixStatusScoring), friendsPickID.String(), http.StatusConflict, `{"error":"voting isn't open"}`},
+		{"pick from another mix", votingMix(0), uuid.NewString(), http.StatusNotFound, `{"error":"pick not found"}`},
+		{"bad pick id", votingMix(0), "time-to-pretend", http.StatusNotFound, `{"error":"pick not found"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := &fakeStore{mixtape: tt.mixtape, voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}, testPickID: {OwnerID: testUser.ID}}}
+			store := &fakeStore{mix: tt.mix, voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}, testPickID: {OwnerID: testUser.ID}}}
 			srv := newTestServer(t, store)
 
 			status, body := do(t, http.MethodPut, srv.URL+votePath(tt.pickID), "")
@@ -85,7 +85,7 @@ func TestAddVoteRejects(t *testing.T) {
 }
 
 func TestAddVoteAgainIsANoOp(t *testing.T) {
-	store := &fakeStore{mixtape: votingMixtape(3), voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID, Voted: true}}}
+	store := &fakeStore{mix: votingMix(3), voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID, Voted: true}}}
 	srv := newTestServer(t, store)
 
 	status, body := do(t, http.MethodPut, srv.URL+votePath(friendsPickID.String()), "")
@@ -99,7 +99,7 @@ func TestAddVoteAgainIsANoOp(t *testing.T) {
 }
 
 func TestAddVoteRefusedByDatabase(t *testing.T) {
-	store := &fakeStore{mixtape: votingMixtape(1), voteRefused: true, voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}}}
+	store := &fakeStore{mix: votingMix(1), voteRefused: true, voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}}}
 	srv := newTestServer(t, store)
 
 	status, body := do(t, http.MethodPut, srv.URL+votePath(friendsPickID.String()), "")
@@ -110,9 +110,9 @@ func TestAddVoteRefusedByDatabase(t *testing.T) {
 }
 
 func TestAddVoteUsesTheAllowedCount(t *testing.T) {
-	mixtape := votingMixtape(2)
-	mixtape.VotesAllowed = 2
-	srv := newTestServer(t, &fakeStore{mixtape: mixtape, voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}}})
+	mix := votingMix(2)
+	mix.VotesAllowed = 2
+	srv := newTestServer(t, &fakeStore{mix: mix, voteTargets: map[uuid.UUID]db.GetVoteTargetRow{friendsPickID: {OwnerID: friendID}}})
 
 	status, body := do(t, http.MethodPut, srv.URL+votePath(friendsPickID.String()), "")
 
@@ -124,17 +124,17 @@ func TestAddVoteUsesTheAllowedCount(t *testing.T) {
 func TestRemoveVote(t *testing.T) {
 	tests := []struct {
 		name        string
-		mixtape     *db.GetMixtapeForPlayerRow
+		mix         *db.GetMixForPlayerRow
 		wantStatus  int
 		wantBody    string
 		wantUnvotes int
 	}{
-		{"while voting", votingMixtape(1), http.StatusNoContent, "", 1},
-		{"after voting", pickingMixtape(db.BopMixtapeStatusDone), http.StatusConflict, `{"error":"voting isn't open"}`, 0},
+		{"while voting", votingMix(1), http.StatusNoContent, "", 1},
+		{"after voting", pickingMix(db.BopMixStatusDone), http.StatusConflict, `{"error":"voting isn't open"}`, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			store := &fakeStore{mixtape: tt.mixtape}
+			store := &fakeStore{mix: tt.mix}
 			srv := newTestServer(t, store)
 
 			status, body := do(t, http.MethodDelete, srv.URL+votePath(friendsPickID.String()), "")
