@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { MixtapeStatus } from "#/types/api";
 import {
 	defaultLeagueForm,
 	formatPlayerCount,
 	formatRules,
+	hasResults,
 	inviteUrl,
 	parseCount,
 	parseLeagueForm,
@@ -121,5 +123,24 @@ describe("formatRules", () => {
 		],
 	])("formats %o", (league, want) => {
 		expect(formatRules(league)).toBe(want);
+	});
+});
+
+describe("hasResults", () => {
+	const mixtape = (status: MixtapeStatus) => ({
+		id: status,
+		theme: "Songs for a road trip",
+		picksCloseAt: "2026-12-20T20:00:00Z",
+		votesCloseAt: "2026-12-22T20:00:00Z",
+		status,
+	});
+
+	it.each([
+		["no mixtapes", [], false],
+		["still picking", [mixtape("picking")], false],
+		["counting votes", [mixtape("scoring")], false],
+		["one scored", [mixtape("voting"), mixtape("done")], true],
+	] as const)("%s", (_name, mixtapes, want) => {
+		expect(hasResults({ mixtapes: [...mixtapes] })).toBe(want);
 	});
 });

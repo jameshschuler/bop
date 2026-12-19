@@ -9,8 +9,9 @@ Build order for v1. Each step works end to end before the next starts.
 1. **Skeleton: done.** Email-code login, display name, `GET /me` and `PUT /me/name`, `bop.players` table, PWA manifest and icons, CI, Render config. Real sign-in hasn't been tried yet: it needs the Supabase setup in the README.
 2. **Leagues: done.** Create a league (with songs and votes per player, and whether guests can join), share the invite link, join it as a player or guest. `bop.leagues` and `bop.league_players` reference `bop.players`, so a player picks a name before starting or joining a league.
 3. **Mixtapes: built.** The owner starts one with a theme and how many days picking and voting last, and can end either early. Players pick and swap songs from Apple Music search, then vote on everyone else's picks without seeing who picked what. `bop.votes` holds the votes.
-4. **Scoring and emails: next.** The tick job, results, leaderboard.
-5. Save to Apple Music.
+4. **Scoring: built.** Results and the league standings. Opening a league or one of its mixtapes scores any mixtape whose voting has closed.
+5. **Emails: next.** The tick job and Resend.
+6. Save to Apple Music.
 
 ## Decisions
 
@@ -40,7 +41,9 @@ v1 is done when one league of friends can run a full mixtape. They sign in, pick
 
 - Rank is by votes received. Players with the same votes share a rank and get the same podium points.
 - A player who picked but didn't vote still gets their votes but gets no podium points.
+- A player whose picks got no votes gets no podium points, even when everyone ties at zero.
 - Scoring is one transaction. It inserts `mixtape_results` and sets `mixtapes.scored_at`. Running it twice does nothing.
+- Until the tick exists, the API scores a league's closed mixtapes when someone opens the league or one of its mixtapes.
 - The league leaderboard is a query that sums `mixtape_results.points`. It isn't a stored table.
 
 ### The tick

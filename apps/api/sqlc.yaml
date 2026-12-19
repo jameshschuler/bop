@@ -40,6 +40,7 @@ sql:
           bop_league_player: LeaguePlayer
           bop_mixtape: Mixtape
           bop_pick: Pick
+          bop_mixtape_result: MixtapeResult
           bop_mixtape_status: MixtapeStatus
           artwork_url: ArtworkURL
           isrc: ISRC

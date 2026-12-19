@@ -52,7 +52,7 @@ func run() error {
 	supabase := auth.NewSupabase(cfg.SupabaseURL, cfg.SupabasePublishableKey)
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewHandler(db.New(pool), appleMusic, supabase.Middleware, cfg.AllowedOrigins),
+		Handler:           httpapi.NewHandler(db.NewStore(pool), appleMusic, supabase.Middleware, cfg.AllowedOrigins),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

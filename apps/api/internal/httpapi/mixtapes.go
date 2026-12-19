@@ -63,6 +63,9 @@ func (s *Server) startMixtape(w http.ResponseWriter, r *http.Request) error {
 		PicksCloseAt: settings.PicksCloseAt,
 		VotesCloseAt: settings.VotesCloseAt,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return conflict(mixtape.ErrMixtapeOpen.Error())
+	}
 	if err != nil {
 		return fmt.Errorf("create mixtape: %w", err)
 	}
@@ -74,6 +77,14 @@ func (s *Server) getMixtape(w http.ResponseWriter, r *http.Request) error {
 	found, err := s.mixtapeForPlayer(r)
 	if err != nil {
 		return err
+	}
+	if found.Status == db.BopMixtapeStatusScoring {
+		if err := s.scoreLeague(r.Context(), found.LeagueID); err != nil {
+			return err
+		}
+		if found, err = s.mixtapeForPlayer(r); err != nil {
+			return err
+		}
 	}
 	httpjson.Write(w, http.StatusOK, found)
 	return nil

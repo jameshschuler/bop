@@ -9,6 +9,7 @@ import {
 	formatDays,
 	formatMixtapeStatus,
 	formatPicksLeft,
+	formatResultDetail,
 	formatVotesLeft,
 	isOpen,
 	type MixtapeForm,
@@ -227,12 +228,15 @@ describe("playerProgress", () => {
 		});
 	});
 
-	it("shows who's voted while voting", () => {
-		expect(playerProgress({ ...base, status: "voting" })?.rows).toEqual([
-			{ userId: "Ana", displayName: "Ana", label: "Voted", done: true },
-			{ userId: "Bo", displayName: "Bo", label: "1 of 3", done: false },
-			{ userId: "Cy", displayName: "Cy", label: "Not yet", done: false },
-		]);
+	it("shows who's voted while voting, leaving out players who didn't pick", () => {
+		expect(playerProgress({ ...base, status: "voting" })).toEqual({
+			title: "Who's voted",
+			summary: "1 of 2 done",
+			rows: [
+				{ userId: "Ana", displayName: "Ana", label: "Voted", done: true },
+				{ userId: "Bo", displayName: "Bo", label: "1 of 3", done: false },
+			],
+		});
 	});
 
 	it("counts a player done once they use the votes they're allowed", () => {
@@ -262,7 +266,13 @@ describe("formatVotesLeft", () => {
 		[3, 3, "You've used all your votes. Take one back to move it."],
 		[0, 0, "There's nothing to vote for but your own picks."],
 	])("%i used of %i", (used, allowed, want) => {
-		expect(formatVotesLeft(used, allowed)).toBe(want);
+		expect(formatVotesLeft(true, used, allowed)).toBe(want);
+	});
+
+	it("tells a player who didn't pick that they can't vote", () => {
+		expect(formatVotesLeft(false, 0, 0)).toBe(
+			"You didn't pick a song, so you can't vote on this one.",
+		);
 	});
 });
 
@@ -324,5 +334,16 @@ describe("endStageCopy", () => {
 		"done",
 	] as const)("has nothing to end when %s", (status) => {
 		expect(endStageCopy({ status, players: [], picksPerPlayer: 1 })).toBeNull();
+	});
+});
+
+describe("formatResultDetail", () => {
+	it.each([
+		[3, true, "3 votes"],
+		[1, true, "1 vote"],
+		[0, true, "0 votes"],
+		[2, false, "2 votes · Didn't vote, so no podium points"],
+	])("%i votes, voted %s", (votes, voted, want) => {
+		expect(formatResultDetail({ votes, voted })).toBe(want);
 	});
 });

@@ -74,15 +74,31 @@ func (s *Server) getLeague(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return notFound("league not found")
 	}
-	found, err := s.store.GetLeagueForPlayer(r.Context(), db.GetLeagueForPlayerParams{ID: id, UserID: auth.FromContext(r.Context()).ID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return notFound("league not found")
-	}
+	found, err := s.leagueForPlayer(r, id)
 	if err != nil {
-		return fmt.Errorf("get league: %w", err)
+		return err
+	}
+	if found.HasMixtapeToScore {
+		if err := s.scoreLeague(r.Context(), id); err != nil {
+			return err
+		}
+		if found, err = s.leagueForPlayer(r, id); err != nil {
+			return err
+		}
 	}
 	httpjson.Write(w, http.StatusOK, found)
 	return nil
+}
+
+func (s *Server) leagueForPlayer(r *http.Request, id uuid.UUID) (db.GetLeagueForPlayerRow, error) {
+	found, err := s.store.GetLeagueForPlayer(r.Context(), db.GetLeagueForPlayerParams{ID: id, UserID: auth.FromContext(r.Context()).ID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.GetLeagueForPlayerRow{}, notFound("league not found")
+	}
+	if err != nil {
+		return db.GetLeagueForPlayerRow{}, fmt.Errorf("get league: %w", err)
+	}
+	return found, nil
 }
 
 func (s *Server) getInvite(w http.ResponseWriter, r *http.Request) error {

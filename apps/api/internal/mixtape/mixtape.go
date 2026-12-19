@@ -24,6 +24,7 @@ var (
 	ErrVotingClosed  = errors.New("voting isn't open")
 	ErrOwnPick       = errors.New("you can't vote for your own pick")
 	ErrNoVotesLeft   = errors.New("you've used all your votes, so remove one first")
+	ErrDidNotPick    = errors.New("only players who picked a song can vote")
 )
 
 type Settings struct {
@@ -87,9 +88,12 @@ func CanChangeVotes(status db.MixtapeStatus) error {
 	return nil
 }
 
-func CanVote(status db.MixtapeStatus, ownPick, voted bool, votesUsed, votesAllowed int32) error {
+func CanVote(status db.MixtapeStatus, picked, ownPick, voted bool, votesUsed, votesAllowed int32) error {
 	if err := CanChangeVotes(status); err != nil {
 		return err
+	}
+	if !picked {
+		return ErrDidNotPick
 	}
 	if ownPick {
 		return ErrOwnPick

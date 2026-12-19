@@ -16,8 +16,12 @@ export function Ballot({ mixtape }: { mixtape: Mixtape }) {
 		<div className="flex flex-col gap-2">
 			<h2 className="font-medium">Vote</h2>
 			<p className="text-sm text-muted-foreground">
-				{formatVotesLeft(mixtape.votesUsed, mixtape.votesAllowed)} Nobody sees
-				who picked what until the results.
+				{formatVotesLeft(
+					mixtape.picked,
+					mixtape.votesUsed,
+					mixtape.votesAllowed,
+				)}{" "}
+				Nobody sees who picked what until the results.
 			</p>
 			<ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
 				{mixtape.ballot.map((song) => {
@@ -26,11 +30,12 @@ export function Ballot({ mixtape }: { mixtape: Mixtape }) {
 					return (
 						<li key={song.id}>
 							<SongRow song={song}>
-								{song.mine ? (
+								{song.mine && (
 									<span className="whitespace-nowrap px-2.5 text-sm text-muted-foreground">
 										Your pick
 									</span>
-								) : (
+								)}
+								{mixtape.picked && !song.mine && (
 									<Button
 										variant={song.voted ? "default" : "outline"}
 										size="lg"
