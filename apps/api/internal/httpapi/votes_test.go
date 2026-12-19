@@ -18,6 +18,14 @@ func votingMixtape(votesUsed int32) *db.GetMixtapeForPlayerRow {
 	mixtape.VotesPerPlayer = 3
 	mixtape.VotesAllowed = 3
 	mixtape.VotesUsed = votesUsed
+	mixtape.Picked = true
+	return mixtape
+}
+
+func lateJoinerMixtape() *db.GetMixtapeForPlayerRow {
+	mixtape := votingMixtape(0)
+	mixtape.Picked = false
+	mixtape.VotesAllowed = 0
 	return mixtape
 }
 
@@ -49,6 +57,7 @@ func TestAddVoteRejects(t *testing.T) {
 		wantBody   string
 	}{
 		{"own pick", votingMixtape(0), testPickID.String(), http.StatusForbidden, `{"error":"you can't vote for your own pick"}`},
+		{"didn't pick", lateJoinerMixtape(), friendsPickID.String(), http.StatusForbidden, `{"error":"only players who picked a song can vote"}`},
 		{"no votes left", votingMixtape(3), friendsPickID.String(), http.StatusConflict, `{"error":"you've used all your votes, so remove one first"}`},
 		{"still picking", pickingMixtape(db.BopMixtapeStatusPicking), friendsPickID.String(), http.StatusConflict, `{"error":"voting isn't open"}`},
 		{"voting over", pickingMixtape(db.BopMixtapeStatusScoring), friendsPickID.String(), http.StatusConflict, `{"error":"voting isn't open"}`},

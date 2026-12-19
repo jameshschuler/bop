@@ -5,7 +5,7 @@ import { NotFound } from "#/components/shared/NotFound";
 import { Skeleton } from "#/components/ui/skeleton";
 import { useAuthUser } from "#/hooks/useAuthUser";
 import { ApiError } from "#/lib/http-errors";
-import { formatRules } from "#/lib/leagues";
+import { formatRules, hasResults } from "#/lib/leagues";
 import { leagueQuery } from "#/lib/queries";
 import { InviteLink } from "./InviteLink";
 import { LeagueMixtapes } from "./LeagueMixtapes";
@@ -54,7 +54,11 @@ export function LeaguePage({ leagueId }: { leagueId: string }) {
 			)}
 			<LeagueMixtapes league={league} isOwner={user?.id === league.ownerId} />
 			<InviteLink code={league.inviteCode} />
-			<LeaguePlayers players={league.players} ownerId={league.ownerId} />
+			<LeaguePlayers
+				players={league.players}
+				ownerId={league.ownerId}
+				showStandings={hasResults(league)}
+			/>
 		</section>
 	);
 }

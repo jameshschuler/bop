@@ -19,16 +19,30 @@ order by lp.joined_at desc;
 
 -- name: GetLeagueForPlayer :one
 select l.id, l.name, l.owner_id, l.invite_code, l.picks_per_player, l.votes_per_player, l.points_per_vote, l.podium_points, l.allow_guests,
-  (select json_agg(json_build_object('userId', lp.user_id, 'displayName', p.display_name, 'joinedAt', lp.joined_at) order by lp.joined_at, p.display_name)
-    from bop.league_players lp
-    join bop.players p on p.user_id = lp.user_id
-    where lp.league_id = l.id)::json as players,
+  (select json_agg(json_build_object('userId', s.user_id, 'displayName', s.display_name, 'joinedAt', s.joined_at,
+      'points', s.points, 'rank', s.rank) order by s.rank, s.joined_at, s.display_name)
+    from (
+      select lp.user_id, p.display_name, lp.joined_at, t.points, rank() over (order by t.points desc) as rank
+      from bop.league_players lp
+      join bop.players p on p.user_id = lp.user_id
+      cross join lateral (
+        select coalesce(sum(r.points), 0)::int as points
+        from bop.mixtape_results r
+        join bop.mixtapes m on m.id = r.mixtape_id
+        where m.league_id = l.id and r.user_id = lp.user_id
+      ) t
+      where lp.league_id = l.id
+    ) s)::json as players,
   coalesce((
     select json_agg(json_build_object('id', m.id, 'theme', m.theme, 'picksCloseAt', m.picks_close_at, 'votesCloseAt', m.votes_close_at,
       'status', bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at)) order by m.created_at desc)
     from bop.mixtapes m
     where m.league_id = l.id
-  ), '[]')::json as mixtapes
+  ), '[]')::json as mixtapes,
+  exists (
+    select 1 from bop.mixtapes m
+    where m.league_id = l.id and bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'scoring'
+  ) as has_mixtape_to_score
 from bop.leagues l
 where l.id = @id
   and exists (select 1 from bop.league_players lp where lp.league_id = l.id and lp.user_id = @user_id);

@@ -14,7 +14,18 @@ insert into bop.mixtapes (league_id, theme, picks_close_at, votes_close_at, pick
 select l.id, @theme, @picks_close_at, @votes_close_at, l.picks_per_player, l.votes_per_player, l.points_per_vote, l.podium_points
 from bop.leagues l
 where l.id = @league_id
+  and not exists (
+    select 1 from bop.mixtapes m
+    where m.league_id = l.id
+      and bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) in ('picking', 'voting')
+  )
 returning id;
+
+-- name: LockLeague :exec
+select id from bop.leagues where id = @id for no key update;
+
+-- name: LockMixtape :exec
+select id from bop.mixtapes where id = @id for no key update;
 
 -- name: GetMixtapeForPlayer :one
 select m.id, m.league_id, l.name as league_name, l.owner_id, m.theme, m.picks_close_at, m.votes_close_at,
@@ -41,8 +52,22 @@ select m.id, m.league_id, l.name as league_name, l.owner_id, m.theme, m.picks_cl
     from bop.picks p
     where p.mixtape_id = m.id
   ), '[]'::json) end)::json as ballot,
+  exists (select 1 from bop.picks p where p.mixtape_id = m.id and p.user_id = @user_id) as picked,
   (select count(*) from bop.votes v where v.mixtape_id = m.id and v.voter_id = @user_id)::int as votes_used,
-  bop.votes_allowed(m.id, @user_id) as votes_allowed
+  bop.votes_allowed(m.id, @user_id) as votes_allowed,
+  coalesce((
+    select json_agg(json_build_object('userId', r.user_id, 'displayName', pl.display_name,
+      'rank', r.rank, 'votes', r.votes, 'voted', r.voted, 'points', r.points,
+      'picks', (
+        select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url,
+          'votes', (select count(*) from bop.votes v where v.pick_id = p.id)) order by p.created_at)
+        from bop.picks p
+        where p.mixtape_id = m.id and p.user_id = r.user_id
+      )) order by r.rank, pl.display_name)
+    from bop.mixtape_results r
+    join bop.players pl on pl.user_id = r.user_id
+    where r.mixtape_id = m.id
+  ), '[]')::json as results
 from bop.mixtapes m
 join bop.leagues l on l.id = m.league_id
 where m.id = @id

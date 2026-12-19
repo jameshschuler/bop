@@ -14,6 +14,8 @@ export interface LeaguePlayer {
 	userId: string;
 	displayName: string;
 	joinedAt: string;
+	points: number;
+	rank: number;
 }
 
 export interface League {
@@ -85,8 +87,24 @@ export interface Mixtape extends MixtapeSummary {
 	players: MixtapePlayer[];
 	myPicks: Pick[];
 	ballot: BallotSong[];
+	picked: boolean;
 	votesUsed: number;
 	votesAllowed: number;
+	results: MixtapeResult[];
+}
+
+export interface ResultPick extends Pick {
+	votes: number;
+}
+
+export interface MixtapeResult {
+	userId: string;
+	displayName: string;
+	rank: number;
+	votes: number;
+	voted: boolean;
+	points: number;
+	picks: ResultPick[];
 }
 
 export interface BallotSong extends Pick {

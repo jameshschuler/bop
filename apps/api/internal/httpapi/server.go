@@ -30,6 +30,8 @@ type Store interface {
 	GetVoteTarget(ctx context.Context, arg db.GetVoteTargetParams) (db.GetVoteTargetRow, error)
 	AddVote(ctx context.Context, arg db.AddVoteParams) (int64, error)
 	RemoveVote(ctx context.Context, arg db.RemoveVoteParams) error
+	ListMixtapesToScore(ctx context.Context, leagueID uuid.UUID) ([]db.ListMixtapesToScoreRow, error)
+	ScoreMixtape(ctx context.Context, m db.ListMixtapesToScoreRow, score func(db.ListMixtapesToScoreRow, []db.ListTalliesRow) []db.AddResultParams) (bool, error)
 }
 
 type Server struct {

@@ -1,4 +1,5 @@
 import type { League, NewLeague } from "#/types/api";
+import { plural } from "./format";
 import { tidyName } from "./players";
 
 export const maxLeagueNameLength = 60;
@@ -76,10 +77,6 @@ export function inviteUrl(origin: string, code: string): string {
 	return `${origin}/join/${code}`;
 }
 
-function plural(count: number, one: string, many: string): string {
-	return `${count} ${count === 1 ? one : many}`;
-}
-
 export function formatPlayerCount(count: number): string {
 	return plural(count, "player", "players");
 }
@@ -95,4 +92,8 @@ export function formatRules(
 		`${plural(league.pointsPerVote, "point", "points")} per vote`,
 		`podium ${league.podiumPoints.join(", ")}`,
 	].join(" · ");
+}
+
+export function hasResults(league: Pick<League, "mixtapes">): boolean {
+	return league.mixtapes.some((mixtape) => mixtape.status === "done");
 }

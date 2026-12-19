@@ -30,8 +30,8 @@ func (s *Server) addVote(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("get vote target: %w", err)
 	}
-	switch err := mixtape.CanVote(found.Status, target.OwnerID == voterID, target.Voted, found.VotesUsed, found.VotesAllowed); {
-	case errors.Is(err, mixtape.ErrOwnPick):
+	switch err := mixtape.CanVote(found.Status, found.Picked, target.OwnerID == voterID, target.Voted, found.VotesUsed, found.VotesAllowed); {
+	case errors.Is(err, mixtape.ErrOwnPick), errors.Is(err, mixtape.ErrDidNotPick):
 		return forbidden(err.Error())
 	case err != nil:
 		return conflict(err.Error())

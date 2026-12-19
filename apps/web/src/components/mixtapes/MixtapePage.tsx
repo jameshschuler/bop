@@ -8,6 +8,7 @@ import { ApiError } from "#/lib/http-errors";
 import { mixtapeQuery } from "#/lib/queries";
 import { Ballot } from "./Ballot";
 import { EndStageButton } from "./EndStageButton";
+import { MixtapeResults } from "./MixtapeResults";
 import { MixtapeStatusText } from "./MixtapeStatusText";
 import { MyPicks } from "./MyPicks";
 import { PlayerProgress } from "./PlayerProgress";
@@ -61,9 +62,9 @@ export function MixtapePage({ mixtapeId }: { mixtapeId: string }) {
 					<MixtapeStatusText mixtape={mixtape} />
 				</p>
 			</div>
-			{mixtape.status === "voting" ? (
-				<Ballot mixtape={mixtape} />
-			) : (
+			{mixtape.status === "voting" && <Ballot mixtape={mixtape} />}
+			{mixtape.status === "done" && <MixtapeResults mixtape={mixtape} />}
+			{(mixtape.status === "picking" || mixtape.status === "scoring") && (
 				<MyPicks mixtape={mixtape} />
 			)}
 			{canPick && <SongSearch mixtape={mixtape} />}

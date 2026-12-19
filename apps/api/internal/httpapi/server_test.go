@@ -44,6 +44,33 @@ type fakeStore struct {
 	voteRefused  bool
 	votes        []db.AddVoteParams
 	unvotes      []db.RemoveVoteParams
+	mixtapeErr   error
+
+	toScore  map[uuid.UUID][]db.ListMixtapesToScoreRow
+	tallies  map[uuid.UUID][]db.ListTalliesRow
+	scored   map[uuid.UUID][]db.AddResultParams
+	scoreErr error
+}
+
+func (f *fakeStore) ListMixtapesToScore(_ context.Context, leagueID uuid.UUID) ([]db.ListMixtapesToScoreRow, error) {
+	if f.scoreErr != nil {
+		return nil, f.scoreErr
+	}
+	return f.toScore[leagueID], nil
+}
+
+func (f *fakeStore) ScoreMixtape(_ context.Context, m db.ListMixtapesToScoreRow, score func(db.ListMixtapesToScoreRow, []db.ListTalliesRow) []db.AddResultParams) (bool, error) {
+	if _, ok := f.scored[m.ID]; ok {
+		return false, nil
+	}
+	if f.scored == nil {
+		f.scored = map[uuid.UUID][]db.AddResultParams{}
+	}
+	f.scored[m.ID] = score(m, f.tallies[m.ID])
+	if f.mixtape != nil && f.mixtape.ID == m.ID {
+		f.mixtape.Status = db.BopMixtapeStatusDone
+	}
+	return true, nil
 }
 
 func (f *fakeStore) GetVoteTarget(_ context.Context, arg db.GetVoteTargetParams) (db.GetVoteTargetRow, error) {
@@ -91,6 +118,9 @@ func (f *fakeStore) GetMixtapeStart(_ context.Context, arg db.GetMixtapeStartPar
 }
 
 func (f *fakeStore) CreateMixtape(_ context.Context, arg db.CreateMixtapeParams) (uuid.UUID, error) {
+	if f.mixtapeErr != nil {
+		return uuid.Nil, f.mixtapeErr
+	}
 	f.mixtapes = append(f.mixtapes, arg)
 	return testMixtapeID, nil
 }
@@ -232,6 +262,11 @@ func do(t *testing.T, method, url, body string) (int, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return doRequest(t, req)
+}
+
+func doRequest(t *testing.T, req *http.Request) (int, string) {
+	t.Helper()
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)

@@ -99,16 +99,30 @@ func (q *Queries) GetInvite(ctx context.Context, inviteCode string) (GetInviteRo
 
 const getLeagueForPlayer = `-- name: GetLeagueForPlayer :one
 select l.id, l.name, l.owner_id, l.invite_code, l.picks_per_player, l.votes_per_player, l.points_per_vote, l.podium_points, l.allow_guests,
-  (select json_agg(json_build_object('userId', lp.user_id, 'displayName', p.display_name, 'joinedAt', lp.joined_at) order by lp.joined_at, p.display_name)
-    from bop.league_players lp
-    join bop.players p on p.user_id = lp.user_id
-    where lp.league_id = l.id)::json as players,
+  (select json_agg(json_build_object('userId', s.user_id, 'displayName', s.display_name, 'joinedAt', s.joined_at,
+      'points', s.points, 'rank', s.rank) order by s.rank, s.joined_at, s.display_name)
+    from (
+      select lp.user_id, p.display_name, lp.joined_at, t.points, rank() over (order by t.points desc) as rank
+      from bop.league_players lp
+      join bop.players p on p.user_id = lp.user_id
+      cross join lateral (
+        select coalesce(sum(r.points), 0)::int as points
+        from bop.mixtape_results r
+        join bop.mixtapes m on m.id = r.mixtape_id
+        where m.league_id = l.id and r.user_id = lp.user_id
+      ) t
+      where lp.league_id = l.id
+    ) s)::json as players,
   coalesce((
     select json_agg(json_build_object('id', m.id, 'theme', m.theme, 'picksCloseAt', m.picks_close_at, 'votesCloseAt', m.votes_close_at,
       'status', bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at)) order by m.created_at desc)
     from bop.mixtapes m
     where m.league_id = l.id
-  ), '[]')::json as mixtapes
+  ), '[]')::json as mixtapes,
+  exists (
+    select 1 from bop.mixtapes m
+    where m.league_id = l.id and bop.mixtape_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'scoring'
+  ) as has_mixtape_to_score
 from bop.leagues l
 where l.id = $1
   and exists (select 1 from bop.league_players lp where lp.league_id = l.id and lp.user_id = $2)
@@ -120,17 +134,18 @@ type GetLeagueForPlayerParams struct {
 }
 
 type GetLeagueForPlayerRow struct {
-	ID             uuid.UUID       `json:"id"`
-	Name           string          `json:"name"`
-	OwnerID        uuid.UUID       `json:"ownerId"`
-	InviteCode     string          `json:"inviteCode"`
-	PicksPerPlayer int32           `json:"picksPerPlayer"`
-	VotesPerPlayer int32           `json:"votesPerPlayer"`
-	PointsPerVote  int32           `json:"pointsPerVote"`
-	PodiumPoints   []int32         `json:"podiumPoints"`
-	AllowGuests    bool            `json:"allowGuests"`
-	Players        json.RawMessage `json:"players"`
-	Mixtapes       json.RawMessage `json:"mixtapes"`
+	ID                uuid.UUID       `json:"id"`
+	Name              string          `json:"name"`
+	OwnerID           uuid.UUID       `json:"ownerId"`
+	InviteCode        string          `json:"inviteCode"`
+	PicksPerPlayer    int32           `json:"picksPerPlayer"`
+	VotesPerPlayer    int32           `json:"votesPerPlayer"`
+	PointsPerVote     int32           `json:"pointsPerVote"`
+	PodiumPoints      []int32         `json:"podiumPoints"`
+	AllowGuests       bool            `json:"allowGuests"`
+	Players           json.RawMessage `json:"players"`
+	Mixtapes          json.RawMessage `json:"mixtapes"`
+	HasMixtapeToScore bool            `json:"hasMixtapeToScore"`
 }
 
 func (q *Queries) GetLeagueForPlayer(ctx context.Context, arg GetLeagueForPlayerParams) (GetLeagueForPlayerRow, error) {
@@ -148,6 +163,7 @@ func (q *Queries) GetLeagueForPlayer(ctx context.Context, arg GetLeagueForPlayer
 		&i.AllowGuests,
 		&i.Players,
 		&i.Mixtapes,
+		&i.HasMixtapeToScore,
 	)
 	return i, err
 }

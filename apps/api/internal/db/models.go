@@ -107,6 +107,15 @@ type Mixtape struct {
 	CreatedAt      time.Time  `json:"createdAt"`
 }
 
+type MixtapeResult struct {
+	MixtapeID uuid.UUID `json:"mixtapeId"`
+	UserID    uuid.UUID `json:"userId"`
+	Rank      int32     `json:"rank"`
+	Votes     int32     `json:"votes"`
+	Voted     bool      `json:"voted"`
+	Points    int32     `json:"points"`
+}
+
 type Pick struct {
 	ID           uuid.UUID `json:"id"`
 	MixtapeID    uuid.UUID `json:"mixtapeId"`

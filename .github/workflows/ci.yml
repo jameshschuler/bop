@@ -94,6 +94,11 @@ jobs:
         run: go run ./cmd/migrate up
         env:
           DATABASE_URL: ${{ env.API_DATABASE_URL }}
+      - name: Database tests
+        run: go test -race ./internal/db/
+        env:
+          BOP_TEST_DATABASE_URL: ${{ env.API_DATABASE_URL }}
+          BOP_TEST_ADMIN_DATABASE_URL: ${{ env.DATABASE_URL }}
       - name: Foreign keys to auth.users work for bop_api
         run: |
           user=00000000-0000-0000-0000-000000000001

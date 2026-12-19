@@ -1,9 +1,11 @@
 import type {
 	Mixtape,
 	MixtapePlayer,
+	MixtapeResult,
 	MixtapeSummary,
 	NewMixtape,
 } from "#/types/api";
+import { formatVotes, plural } from "./format";
 import { tidyName } from "./players";
 
 export const maxThemeLength = 100;
@@ -59,7 +61,7 @@ export function parseMixtapeForm(
 }
 
 export function formatDays(days: number): string {
-	return `${days} ${days === 1 ? "day" : "days"}`;
+	return plural(days, "day", "days");
 }
 
 export function formatDateTime(iso: string, timeZone?: string): string {
@@ -176,9 +178,11 @@ export function playerProgress(
 		);
 	} else if (mixtape.status === "voting") {
 		title = "Who's voted";
-		rows = mixtape.players.map((player) =>
-			progressRow(player, player.votes, player.votesAllowed, "Voted"),
-		);
+		rows = mixtape.players
+			.filter((player) => player.picks > 0)
+			.map((player) =>
+				progressRow(player, player.votes, player.votesAllowed, "Voted"),
+			);
 	} else {
 		return null;
 	}
@@ -186,7 +190,14 @@ export function playerProgress(
 	return { title, summary: `${done} of ${rows.length} done`, rows };
 }
 
-export function formatVotesLeft(used: number, allowed: number): string {
+export function formatVotesLeft(
+	picked: boolean,
+	used: number,
+	allowed: number,
+): string {
+	if (!picked) {
+		return "You didn't pick a song, so you can't vote on this one.";
+	}
 	if (allowed === 0) {
 		return "There's nothing to vote for but your own picks.";
 	}
@@ -267,4 +278,11 @@ export function endStageCopy(
 				: `${waiting} ${waiting === 1 ? "player hasn't" : "players haven't"} finished picking. They can't pick once it ends, and voting opens right away.`,
 		action: "End picking",
 	};
+}
+
+export function formatResultDetail(
+	result: Pick<MixtapeResult, "votes" | "voted">,
+): string {
+	const votes = formatVotes(result.votes);
+	return result.voted ? votes : `${votes} · Didn't vote, so no podium points`;
 }

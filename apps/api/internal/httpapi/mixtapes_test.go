@@ -34,7 +34,7 @@ func mixtapeBody(theme string, picksIn, votesIn time.Duration) string {
 }
 
 func pickingMixtape(status db.MixtapeStatus) *db.GetMixtapeForPlayerRow {
-	return &db.GetMixtapeForPlayerRow{ID: testMixtapeID, LeagueID: testLeagueID, OwnerID: testUser.ID, Theme: "Road trip", PicksPerPlayer: 2, Status: status, MyPicks: json.RawMessage(`[]`), Ballot: json.RawMessage(`[]`)}
+	return &db.GetMixtapeForPlayerRow{ID: testMixtapeID, LeagueID: testLeagueID, OwnerID: testUser.ID, Theme: "Road trip", PicksPerPlayer: 2, Status: status, MyPicks: json.RawMessage(`[]`), Ballot: json.RawMessage(`[]`), Results: json.RawMessage(`[]`)}
 }
 
 func TestStartMixtape(t *testing.T) {
@@ -106,9 +106,56 @@ func TestGetMixtape(t *testing.T) {
 		t.Fatalf("status = %d, want 200 (body %s)", status, body)
 	}
 	want := `{"id":"5a8c1e3f-7b2d-4f6a-9c1e-3b5d7f9a1c3e","leagueId":"0b6e3d1a-5c2f-4e8b-9a7d-3f1e2c4b6a8d","leagueName":"Friday Bangers","ownerId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","theme":"Road trip",` +
-		`"picksCloseAt":"2026-12-20T20:00:00Z","votesCloseAt":"2026-12-22T20:00:00Z","picksPerPlayer":2,"votesPerPlayer":3,"status":"picking","players":[{"userId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","picks":1}],"myPicks":[],"ballot":[],"votesUsed":0,"votesAllowed":0}`
+		`"picksCloseAt":"2026-12-20T20:00:00Z","votesCloseAt":"2026-12-22T20:00:00Z","picksPerPlayer":2,"votesPerPlayer":3,"status":"picking","players":[{"userId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","picks":1}],"myPicks":[],"ballot":[],"picked":false,"votesUsed":0,"votesAllowed":0,"results":[]}`
 	if body != want {
 		t.Errorf("body = %s, want %s", body, want)
+	}
+}
+
+func TestStartMixtapeLosesARace(t *testing.T) {
+	store := &fakeStore{mixtapeStart: &db.GetMixtapeStartRow{OwnerID: testUser.ID}, mixtapeErr: pgx.ErrNoRows}
+	srv := newTestServer(t, store)
+
+	status, body := do(t, http.MethodPost, srv.URL+"/api/v1/leagues/"+testLeagueID.String()+"/mixtapes", mixtapeBody("Road trip", time.Hour, 2*time.Hour))
+
+	if status != http.StatusConflict || body != `{"error":"finish the current mixtape before starting another"}` {
+		t.Errorf("status = %d, body = %s, want 409", status, body)
+	}
+}
+
+func TestGetMixtapeScoresIt(t *testing.T) {
+	store := &fakeStore{
+		mixtape: pickingMixtape(db.BopMixtapeStatusScoring),
+		toScore: map[uuid.UUID][]db.ListMixtapesToScoreRow{testLeagueID: {{ID: testMixtapeID, PointsPerVote: 1, PodiumPoints: []int32{3, 2, 1}}}},
+		tallies: map[uuid.UUID][]db.ListTalliesRow{testMixtapeID: {{UserID: testUser.ID, Votes: 2, Voted: true}}},
+	}
+	srv := newTestServer(t, store)
+
+	status, body := do(t, http.MethodGet, srv.URL+"/api/v1/mixtapes/"+testMixtapeID.String(), "")
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", status, body)
+	}
+	var got struct{ Status string }
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "done" {
+		t.Errorf("status = %q, want done", got.Status)
+	}
+	want := []db.AddResultParams{{MixtapeID: testMixtapeID, UserID: testUser.ID, Rank: 1, Votes: 2, Voted: true, Points: 5}}
+	if !slices.Equal(store.scored[testMixtapeID], want) {
+		t.Errorf("scored = %+v, want %+v", store.scored[testMixtapeID], want)
+	}
+}
+
+func TestGetMixtapeScoringFails(t *testing.T) {
+	srv := newTestServer(t, &fakeStore{mixtape: pickingMixtape(db.BopMixtapeStatusScoring), scoreErr: errors.New("connection reset")})
+
+	status, _ := do(t, http.MethodGet, srv.URL+"/api/v1/mixtapes/"+testMixtapeID.String(), "")
+
+	if status != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", status)
 	}
 }
 

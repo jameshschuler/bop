@@ -133,23 +133,25 @@ func TestCanVote(t *testing.T) {
 	tests := []struct {
 		name      string
 		status    db.MixtapeStatus
+		picked    bool
 		ownPick   bool
 		voted     bool
 		votesUsed int32
 		wantErr   error
 	}{
-		{"first vote", db.BopMixtapeStatusVoting, false, false, 0, nil},
-		{"last vote", db.BopMixtapeStatusVoting, false, false, 2, nil},
-		{"no votes left", db.BopMixtapeStatusVoting, false, false, 3, ErrNoVotesLeft},
-		{"already voted for it at the limit", db.BopMixtapeStatusVoting, false, true, 3, nil},
-		{"own pick", db.BopMixtapeStatusVoting, true, false, 0, ErrOwnPick},
-		{"still picking", db.BopMixtapeStatusPicking, false, false, 0, ErrVotingClosed},
-		{"voting over", db.BopMixtapeStatusScoring, false, false, 0, ErrVotingClosed},
-		{"done, own pick", db.BopMixtapeStatusDone, true, false, 3, ErrVotingClosed},
+		{"first vote", db.BopMixtapeStatusVoting, true, false, false, 0, nil},
+		{"last vote", db.BopMixtapeStatusVoting, true, false, false, 2, nil},
+		{"no votes left", db.BopMixtapeStatusVoting, true, false, false, 3, ErrNoVotesLeft},
+		{"already voted for it at the limit", db.BopMixtapeStatusVoting, true, false, true, 3, nil},
+		{"own pick", db.BopMixtapeStatusVoting, true, true, false, 0, ErrOwnPick},
+		{"didn't pick", db.BopMixtapeStatusVoting, false, false, false, 0, ErrDidNotPick},
+		{"still picking", db.BopMixtapeStatusPicking, true, false, false, 0, ErrVotingClosed},
+		{"voting over", db.BopMixtapeStatusScoring, true, false, false, 0, ErrVotingClosed},
+		{"done, didn't pick", db.BopMixtapeStatusDone, false, false, false, 3, ErrVotingClosed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if err := CanVote(tt.status, tt.ownPick, tt.voted, tt.votesUsed, 3); !errors.Is(err, tt.wantErr) {
+			if err := CanVote(tt.status, tt.picked, tt.ownPick, tt.voted, tt.votesUsed, 3); !errors.Is(err, tt.wantErr) {
 				t.Errorf("error = %v, want %v", err, tt.wantErr)
 			}
 		})
