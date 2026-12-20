@@ -69,23 +69,14 @@ func (q *Queries) CreateClub(ctx context.Context, arg CreateClubParams) (uuid.UU
 
 const getClubForPlayer = `-- name: GetClubForPlayer :one
 select c.id, c.name, c.owner_id, c.invite_code, c.picks_per_player, c.votes_per_player, c.points_per_vote, c.podium_points, c.allow_guests,
-  (select json_agg(json_build_object('userId', s.user_id, 'displayName', s.display_name, 'joinedAt', s.joined_at,
-      'points', s.points, 'rank', s.rank) order by s.rank, s.joined_at, s.display_name)
-    from (
-      select cp.user_id, p.display_name, cp.joined_at, t.points, rank() over (order by t.points desc) as rank
-      from bop.club_players cp
-      join bop.players p on p.user_id = cp.user_id
-      cross join lateral (
-        select coalesce(sum(r.points), 0)::int as points
-        from bop.mix_results r
-        join bop.mixes m on m.id = r.mix_id
-        where m.club_id = c.id and r.user_id = cp.user_id
-      ) t
-      where cp.club_id = c.id
-    ) s)::json as players,
+  (select json_agg(json_build_object('userId', cp.user_id, 'displayName', p.display_name, 'joinedAt', cp.joined_at,
+      'points', st.points, 'rank', st.rank, 'votes', st.votes, 'wins', st.wins, 'mixesPlayed', st.mixes_played) order by st.rank, cp.joined_at, p.display_name)
+    from bop.club_standings st
+    join bop.club_players cp on cp.club_id = st.club_id and cp.user_id = st.user_id
+    join bop.players p on p.user_id = st.user_id
+    where st.club_id = c.id)::json as players,
   coalesce((
-    select json_agg(json_build_object('id', m.id, 'theme', m.theme, 'picksCloseAt', m.picks_close_at, 'votesCloseAt', m.votes_close_at,
-      'status', bop.mix_status_now(m.picks_close_at, m.votes_close_at, m.scored_at)) order by m.created_at desc)
+    select json_agg(bop.mix_summary(m, $1) order by m.created_at desc)
     from bop.mixes m
     where m.club_id = c.id
   ), '[]')::json as mixes,
@@ -94,13 +85,13 @@ select c.id, c.name, c.owner_id, c.invite_code, c.picks_per_player, c.votes_per_
     where m.club_id = c.id and bop.mix_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'scoring'
   ) as has_mix_to_score
 from bop.clubs c
-where c.id = $1
-  and exists (select 1 from bop.club_players cp where cp.club_id = c.id and cp.user_id = $2)
+where c.id = $2
+  and exists (select 1 from bop.club_players cp where cp.club_id = c.id and cp.user_id = $1)
 `
 
 type GetClubForPlayerParams struct {
-	ID     uuid.UUID `json:"id"`
 	UserID uuid.UUID `json:"userId"`
+	ID     uuid.UUID `json:"id"`
 }
 
 type GetClubForPlayerRow struct {
@@ -119,7 +110,7 @@ type GetClubForPlayerRow struct {
 }
 
 func (q *Queries) GetClubForPlayer(ctx context.Context, arg GetClubForPlayerParams) (GetClubForPlayerRow, error) {
-	row := q.db.QueryRow(ctx, getClubForPlayer, arg.ID, arg.UserID)
+	row := q.db.QueryRow(ctx, getClubForPlayer, arg.UserID, arg.ID)
 	var i GetClubForPlayerRow
 	err := row.Scan(
 		&i.ID,
@@ -170,7 +161,12 @@ func (q *Queries) GetInvite(ctx context.Context, inviteCode string) (GetInviteRo
 
 const listClubsForPlayer = `-- name: ListClubsForPlayer :many
 select c.id, c.name, c.owner_id,
-  (select count(*) from bop.club_players members where members.club_id = c.id)::int as player_count
+  (select count(*) from bop.club_players members where members.club_id = c.id)::int as player_count,
+  (select count(*) from bop.mixes m where m.club_id = c.id)::int as mix_count,
+  (select count(*) from bop.mixes m where m.club_id = c.id and m.scored_at is not null)::int as scored_mix_count,
+  (select st.points from bop.club_standings st where st.club_id = c.id and st.user_id = $1)::int as my_points,
+  (select st.rank from bop.club_standings st where st.club_id = c.id and st.user_id = $1)::int as my_rank,
+  (select bop.mix_summary(m, $1) from bop.mixes m where m.club_id = c.id order by m.created_at desc limit 1)::json as latest_mix
 from bop.clubs c
 join bop.club_players cp on cp.club_id = c.id
 where cp.user_id = $1
@@ -178,10 +174,15 @@ order by cp.joined_at desc
 `
 
 type ListClubsForPlayerRow struct {
-	ID          uuid.UUID `json:"id"`
-	Name        string    `json:"name"`
-	OwnerID     uuid.UUID `json:"ownerId"`
-	PlayerCount int32     `json:"playerCount"`
+	ID             uuid.UUID       `json:"id"`
+	Name           string          `json:"name"`
+	OwnerID        uuid.UUID       `json:"ownerId"`
+	PlayerCount    int32           `json:"playerCount"`
+	MixCount       int32           `json:"mixCount"`
+	ScoredMixCount int32           `json:"scoredMixCount"`
+	MyPoints       int32           `json:"myPoints"`
+	MyRank         int32           `json:"myRank"`
+	LatestMix      json.RawMessage `json:"latestMix"`
 }
 
 func (q *Queries) ListClubsForPlayer(ctx context.Context, userID uuid.UUID) ([]ListClubsForPlayerRow, error) {
@@ -198,6 +199,11 @@ func (q *Queries) ListClubsForPlayer(ctx context.Context, userID uuid.UUID) ([]L
 			&i.Name,
 			&i.OwnerID,
 			&i.PlayerCount,
+			&i.MixCount,
+			&i.ScoredMixCount,
+			&i.MyPoints,
+			&i.MyRank,
+			&i.LatestMix,
 		); err != nil {
 			return nil, err
 		}

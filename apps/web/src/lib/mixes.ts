@@ -1,7 +1,9 @@
 import type {
 	Mix,
+	MixListItem,
 	MixPlayer,
 	MixResult,
+	MixStatus,
 	MixSummary,
 	NewMix,
 } from "#/types/api";
@@ -276,4 +278,64 @@ export function formatResultDetail(
 ): string {
 	const votes = formatVotes(result.votes);
 	return result.voted ? votes : `${votes} · Didn't vote, so no podium points`;
+}
+
+export const mixStages = ["Picking", "Voting", "Results"] as const;
+
+export function stageIndex(status: MixStatus): number {
+	switch (status) {
+		case "picking":
+			return 0;
+		case "voting":
+			return 1;
+		default:
+			return 2;
+	}
+}
+
+export interface NextStep {
+	label: string;
+	yourTurn: boolean;
+}
+
+export function nextStep(mix: MixListItem): NextStep | null {
+	if (mix.status === "picking") {
+		const left = mix.picksPerPlayer - mix.picks;
+		return left > 0
+			? {
+					label: `Pick ${plural(left, "more song", "more songs")}`,
+					yourTurn: true,
+				}
+			: { label: "You've picked", yourTurn: false };
+	}
+	if (mix.status !== "voting") {
+		return null;
+	}
+	if (mix.picks === 0) {
+		return { label: "You didn't pick this time", yourTurn: false };
+	}
+	if (mix.votesAllowed === 0) {
+		return { label: "Nothing to vote for", yourTurn: false };
+	}
+	const left = mix.votesAllowed - mix.votes;
+	if (left <= 0) {
+		return { label: "You've voted", yourTurn: false };
+	}
+	return {
+		label:
+			mix.votes === 0 ? "Vote now" : `${plural(left, "vote", "votes")} left`,
+		yourTurn: true,
+	};
+}
+
+export function headerArtwork(
+	mix: Pick<Mix, "status" | "myPicks" | "ballot" | "results">,
+): string | null {
+	const songs =
+		mix.status === "done"
+			? (mix.results[0]?.picks ?? [])
+			: mix.status === "voting"
+				? mix.ballot
+				: mix.myPicks;
+	return songs.find((song) => song.artworkUrl)?.artworkUrl ?? null;
 }

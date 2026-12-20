@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { Notice } from "#/components/shared/Notice";
 import { Button } from "#/components/ui/button";
 import { useToggleVote } from "#/hooks/useToggleVote";
@@ -36,6 +37,11 @@ export function Ballot({ mix }: { mix: Mix }) {
 										variant={song.voted ? "default" : "outline"}
 										size="lg"
 										aria-pressed={song.voted}
+										className={cn(
+											song.voted &&
+												toggleVote.variables?.pickId === song.id &&
+												"animate-in duration-300 zoom-in-90",
+										)}
 										disabled={
 											toggleVote.isPending || (!song.voted && outOfVotes)
 										}

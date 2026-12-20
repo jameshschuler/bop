@@ -67,6 +67,16 @@ func (e MixStatus) Valid() bool {
 	return false
 }
 
+type BopClubStanding struct {
+	ClubID      uuid.UUID `json:"clubId"`
+	UserID      uuid.UUID `json:"userId"`
+	Points      int32     `json:"points"`
+	Votes       int32     `json:"votes"`
+	Wins        int32     `json:"wins"`
+	MixesPlayed int32     `json:"mixesPlayed"`
+	Rank        int32     `json:"rank"`
+}
+
 type BopVote struct {
 	MixID     uuid.UUID `json:"mixId"`
 	VoterID   uuid.UUID `json:"voterId"`

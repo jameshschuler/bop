@@ -12,7 +12,7 @@ export function MixResults({ mix }: { mix: Mix }) {
 	return (
 		<div className="flex flex-col gap-2">
 			<h2 className="font-medium">Results</h2>
-			<ol className="flex flex-col divide-y divide-border rounded-lg border border-border">
+			<ol className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border">
 				{mix.results.map((result) => (
 					<li key={result.userId}>
 						<ResultRow result={result} isMe={result.userId === user?.id} />

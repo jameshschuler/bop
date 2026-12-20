@@ -16,7 +16,6 @@ export function ClubMixes({ club, isOwner }: ClubMixesProps) {
 
 	return (
 		<div className="flex flex-col gap-2">
-			<h2 className="font-medium">Mixes</h2>
 			{club.mixes.length === 0 ? (
 				<Notice
 					title="No mixes yet"

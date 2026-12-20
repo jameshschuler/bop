@@ -384,21 +384,29 @@ func TestResultsAndStandings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var standings []struct {
+	type standing struct {
 		DisplayName string
 		Rank        int
 		Points      int
+		Votes       int
+		Wins        int
+		MixesPlayed int
 	}
+	var standings []standing
 	if err := json.Unmarshal(club.Players, &standings); err != nil {
 		t.Fatal(err)
 	}
-	want := []struct {
-		DisplayName string
-		Rank        int
-		Points      int
-	}{{"Ana", 1, 5}, {"Bo", 2, 3}, {"Cy", 3, 0}}
+	want := []standing{{"Ana", 1, 5, 2, 1, 1}, {"Bo", 2, 3, 1, 0, 1}, {"Cy", 3, 0, 0, 0, 0}}
 	if !slices.Equal(standings, want) {
 		t.Errorf("standings = %+v, want %+v", standings, want)
+	}
+
+	clubs, err := d.store.ListClubsForPlayer(context.Background(), bo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(clubs) != 1 || clubs[0].MyRank != 2 || clubs[0].MyPoints != 3 || clubs[0].MixCount != 1 || clubs[0].ScoredMixCount != 1 {
+		t.Errorf("Bo's club list = %+v, want rank 2 with 3 points in a club with one scored mix", clubs)
 	}
 }
 
@@ -486,5 +494,73 @@ func TestConstraintNames(t *testing.T) {
 				t.Errorf("error = %v, want a violation of %s", pgErr, tt.constraint)
 			}
 		})
+	}
+}
+
+func TestMixSummaries(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana, bo := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo")
+	clubID := d.newClub(t, ana, bo)
+	d.newMix(t, clubID, -2*time.Hour, -time.Hour)
+	voting := d.newMix(t, clubID, -time.Hour, time.Hour)
+	anaPick := d.newPick(t, voting, ana)
+	d.newPick(t, voting, bo)
+	d.vote(t, voting, bo, anaPick)
+	emptyClub := d.newClub(t, ana)
+
+	type summary struct {
+		ID             uuid.UUID
+		Status         string
+		PicksPerPlayer int
+		Picks          int
+		Votes          int
+		VotesAllowed   int
+	}
+	want := summary{ID: voting, Status: "voting", PicksPerPlayer: 1, Picks: 1, Votes: 1, VotesAllowed: 1}
+
+	clubs, err := d.store.ListClubsForPlayer(ctx, bo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(clubs) != 1 {
+		t.Fatalf("clubs = %+v, want Bo's one club", clubs)
+	}
+	var latest summary
+	if err := json.Unmarshal(clubs[0].LatestMix, &latest); err != nil {
+		t.Fatal(err)
+	}
+	if latest != want {
+		t.Errorf("latest mix = %+v, want %+v", latest, want)
+	}
+
+	club, err := d.store.GetClubForPlayer(ctx, db.GetClubForPlayerParams{ID: clubID, UserID: ana})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mixes []summary
+	if err := json.Unmarshal(club.Mixes, &mixes); err != nil {
+		t.Fatal(err)
+	}
+	if len(mixes) != 2 || mixes[0].ID != voting || mixes[0].Votes != 0 || mixes[0].VotesAllowed != 1 || mixes[1].Status != "scoring" {
+		t.Errorf("mixes = %+v, want the voting mix first with no votes from Ana, then the closed one", mixes)
+	}
+
+	anaClubs, err := d.store.ListClubsForPlayer(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, c := range anaClubs {
+		if c.ID != emptyClub {
+			continue
+		}
+		found = true
+		if c.LatestMix != nil {
+			t.Errorf("latest mix for a club with no mixes = %s, want null", c.LatestMix)
+		}
+	}
+	if !found {
+		t.Errorf("Ana's clubs = %+v, want the club with no mixes in the list", anaClubs)
 	}
 }
