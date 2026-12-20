@@ -55,3 +55,18 @@ where c.invite_code = $1;
 insert into bop.club_players (club_id, user_id)
 values (@club_id, @user_id)
 on conflict (club_id, user_id) do nothing;
+
+-- name: GetClubOwner :one
+select c.owner_id
+from bop.clubs c
+where c.id = @id
+  and exists (select 1 from bop.club_players cp where cp.club_id = c.id and cp.user_id = @user_id);
+
+-- name: UpdateClub :exec
+update bop.clubs
+set name = @name, picks_per_player = @picks_per_player, votes_per_player = @votes_per_player,
+  points_per_vote = @points_per_vote, podium_points = @podium_points, allow_guests = @allow_guests
+where id = @id;
+
+-- name: DeleteClub :exec
+delete from bop.clubs where id = @id;

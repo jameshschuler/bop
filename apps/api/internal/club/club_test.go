@@ -1,6 +1,7 @@
 package club
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -125,5 +126,14 @@ func TestNewInviteCode(t *testing.T) {
 	}
 	if first == second {
 		t.Errorf("two invite codes are both %q", first)
+	}
+}
+
+func TestCanManage(t *testing.T) {
+	if err := CanManage(true); err != nil {
+		t.Errorf("owner: error = %v, want nil", err)
+	}
+	if err := CanManage(false); !errors.Is(err, ErrNotClubOwner) {
+		t.Errorf("player: error = %v, want ErrNotClubOwner", err)
 	}
 }

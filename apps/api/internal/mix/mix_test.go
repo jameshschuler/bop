@@ -168,3 +168,54 @@ func TestCanChangeVotes(t *testing.T) {
 		t.Errorf("voting: error = %v, want nil", err)
 	}
 }
+
+func TestEditSettings(t *testing.T) {
+	current := Settings{Theme: "Road trip", PicksCloseAt: now.Add(-time.Hour), VotesCloseAt: now.Add(24 * time.Hour)}
+	later := now.Add(48 * time.Hour)
+
+	t.Run("picking can move both times", func(t *testing.T) {
+		got, err := EditSettings(db.BopMixStatusPicking, current, valid(), now)
+		if err != nil || got.Theme != "Songs for a road trip" || !got.PicksCloseAt.Equal(valid().PicksCloseAt) {
+			t.Errorf("EditSettings() = %+v, %v, want the new times and a tidied theme", got, err)
+		}
+	})
+
+	t.Run("voting keeps when picking closed", func(t *testing.T) {
+		requested := Settings{Theme: "Longer road trip", PicksCloseAt: now.Add(time.Hour), VotesCloseAt: later}
+		got, err := EditSettings(db.BopMixStatusVoting, current, requested, now)
+		if err != nil || !got.PicksCloseAt.Equal(current.PicksCloseAt) || !got.VotesCloseAt.Equal(later) || got.Theme != "Longer road trip" {
+			t.Errorf("EditSettings() = %+v, %v, want the old picking close and the new voting close", got, err)
+		}
+	})
+
+	tests := []struct {
+		name      string
+		status    db.MixStatus
+		requested Settings
+		wantErr   string
+	}{
+		{"counting votes", db.BopMixStatusScoring, valid(), ErrMixFinished.Error()},
+		{"results are in", db.BopMixStatusDone, valid(), ErrMixFinished.Error()},
+		{"picking moved into the past", db.BopMixStatusPicking, with(func(s *Settings) { s.PicksCloseAt = now.Add(-time.Minute) }), "picking must close in the future"},
+		{"voting moved into the past", db.BopMixStatusVoting, Settings{Theme: "Road trip", VotesCloseAt: now.Add(-time.Minute)}, "voting must close in the future"},
+		{"voting too far out", db.BopMixStatusVoting, Settings{Theme: "Road trip", VotesCloseAt: now.AddDate(0, 0, MaxDaysAhead+1)}, "voting must close within 60 days"},
+		{"blank theme", db.BopMixStatusVoting, Settings{Theme: "  ", VotesCloseAt: later}, "theme is required"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := EditSettings(tt.status, current, tt.requested, now)
+			if err == nil || err.Error() != tt.wantErr {
+				t.Errorf("error = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestCanManage(t *testing.T) {
+	if err := CanManage(true); err != nil {
+		t.Errorf("owner: error = %v, want nil", err)
+	}
+	if err := CanManage(false); !errors.Is(err, ErrNotOwnerToEdit) {
+		t.Errorf("player: error = %v, want ErrNotOwnerToEdit", err)
+	}
+}

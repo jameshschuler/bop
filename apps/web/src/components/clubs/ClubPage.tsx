@@ -7,6 +7,7 @@ import { Skeleton } from "#/components/ui/skeleton";
 import { useAuthUser } from "#/hooks/useAuthUser";
 import { ApiError } from "#/lib/http-errors";
 import { clubQuery } from "#/lib/queries";
+import { ClubOwnerMenu } from "./ClubOwnerMenu";
 import { ClubRules } from "./ClubRules";
 import { ClubTabs } from "./ClubTabs";
 import { InviteLink } from "./InviteLink";
@@ -42,9 +43,12 @@ export function ClubPage({ clubId }: { clubId: string }) {
 	}
 	return (
 		<section className="flex flex-col gap-6">
-			<h1 className="break-words text-xl font-semibold sm:text-2xl">
-				{club.name}
-			</h1>
+			<div className="flex min-w-0 items-start justify-between gap-3">
+				<h1 className="min-w-0 break-words text-xl font-semibold sm:text-2xl">
+					{club.name}
+				</h1>
+				{user?.id === club.ownerId && <ClubOwnerMenu club={club} />}
+			</div>
 			{user?.is_anonymous && (
 				<AddEmailNotice
 					title="Add your email"

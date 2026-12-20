@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { useAuthUser } from "#/hooks/useAuthUser";
 import { headerArtwork } from "#/lib/mixes";
 import type { Mix } from "#/types/api";
-import { EndStageMenu } from "./EndStageMenu";
+import { MixOwnerMenu } from "./MixOwnerMenu";
 import { StageSteps } from "./StageSteps";
 
 export function MixHeader({ mix }: { mix: Mix }) {
@@ -40,7 +40,7 @@ export function MixHeader({ mix }: { mix: Mix }) {
 						{mix.theme}
 					</h1>
 				</div>
-				{user?.id === mix.ownerId && <EndStageMenu mix={mix} />}
+				{user?.id === mix.ownerId && <MixOwnerMenu mix={mix} />}
 			</div>
 			<StageSteps mix={mix} />
 		</div>

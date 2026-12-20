@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MixStatus } from "#/types/api";
 import {
+	clubFormFrom,
 	clubRules,
 	clubStanding,
 	defaultClubForm,
@@ -161,5 +162,32 @@ describe("clubStanding", () => {
 		expect(
 			clubStanding({ scoredMixCount: 0, myRank: 1, myPoints: 0 }),
 		).toBeNull();
+	});
+});
+
+describe("clubFormFrom", () => {
+	it("fills the form with the club's settings", () => {
+		expect(
+			clubFormFrom({
+				id: "c",
+				name: "Friday Bangers",
+				ownerId: "o",
+				inviteCode: "K3J7",
+				picksPerPlayer: 2,
+				votesPerPlayer: 5,
+				pointsPerVote: 1,
+				podiumPoints: [5, 3, 1],
+				allowGuests: true,
+				players: [],
+				mixes: [],
+			}),
+		).toEqual({
+			name: "Friday Bangers",
+			picksPerPlayer: 2,
+			votesPerPlayer: 5,
+			pointsPerVote: 1,
+			podiumPoints: [5, 3, 1],
+			allowGuests: true,
+		});
 	});
 });

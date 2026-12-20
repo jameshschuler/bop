@@ -115,3 +115,11 @@ using bop.mixes m
 where v.voter_id = @voter_id and v.pick_id = @pick_id and v.mix_id = @mix_id
   and m.id = v.mix_id
   and bop.mix_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'voting';
+
+-- name: UpdateMix :execrows
+update bop.mixes
+set theme = @theme, picks_close_at = @picks_close_at, votes_close_at = @votes_close_at
+where id = @id and bop.mix_status_now(picks_close_at, votes_close_at, scored_at) = @status::bop.mix_status;
+
+-- name: DeleteMix :exec
+delete from bop.mixes where id = @id;

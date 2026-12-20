@@ -591,3 +591,71 @@ func TestPickKeepsItsPreview(t *testing.T) {
 		t.Errorf("my picks = %+v, want the preview", picks)
 	}
 }
+
+func TestDeleteMixTakesItsPointsOffTheStandings(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana, bo := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo")
+	clubID := d.newClub(t, ana, bo)
+	mixID := d.newMix(t, clubID, -2*time.Hour, -time.Hour)
+	d.vote(t, mixID, bo, d.newPick(t, mixID, ana))
+	if _, err := d.store.ScoreMix(ctx, scoringRow(mixID), mix.Score); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := d.store.DeleteMix(ctx, mixID); err != nil {
+		t.Fatal(err)
+	}
+
+	clubs, err := d.store.ListClubsForPlayer(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(clubs) != 1 || clubs[0].MyPoints != 0 || clubs[0].MixCount != 0 {
+		t.Errorf("club = %+v, want no mixes and no points", clubs)
+	}
+	var picks int
+	d.scan(t, &picks, "select count(*) from bop.picks where mix_id = $1", mixID)
+	if picks != 0 {
+		t.Errorf("picks left = %d, want 0", picks)
+	}
+}
+
+func TestDeleteClubRemovesEverything(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana := d.newPlayer(t, "Ana")
+	clubID := d.newClub(t, ana)
+	mixID := d.newMix(t, clubID, time.Hour, 2*time.Hour)
+	d.newPick(t, mixID, ana)
+
+	if err := d.store.DeleteClub(ctx, clubID); err != nil {
+		t.Fatal(err)
+	}
+
+	var left int
+	d.scan(t, &left, "select (select count(*) from bop.clubs where id = $1) + (select count(*) from bop.mixes where club_id = $1) + (select count(*) from bop.club_players where club_id = $1)", clubID)
+	if left != 0 {
+		t.Errorf("rows left = %d, want 0", left)
+	}
+}
+
+func TestUpdateMixOnlyInTheExpectedStage(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana := d.newPlayer(t, "Ana")
+	mixID := d.newMix(t, d.newClub(t, ana), time.Hour, 2*time.Hour)
+	now := time.Now()
+	edit := db.UpdateMixParams{ID: mixID, Theme: "Longer road trip", PicksCloseAt: now.Add(3 * time.Hour), VotesCloseAt: now.Add(5 * time.Hour)}
+
+	for _, tt := range []struct {
+		status db.MixStatus
+		want   int64
+	}{{db.BopMixStatusVoting, 0}, {db.BopMixStatusPicking, 1}} {
+		edit.Status = tt.status
+		updated, err := d.store.UpdateMix(ctx, edit)
+		if err != nil || updated != tt.want {
+			t.Errorf("UpdateMix() expecting %s = %d, %v, want %d", tt.status, updated, err, tt.want)
+		}
+	}
+}
