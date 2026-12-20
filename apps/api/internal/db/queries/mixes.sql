@@ -41,12 +41,12 @@ select m.id, m.club_id, c.name as club_name, c.owner_id, m.theme, m.picks_close_
     where cp.club_id = m.club_id
   )::json as players,
   coalesce((
-    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url) order by p.created_at)
+    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url) order by p.created_at)
     from bop.picks p
     where p.mix_id = m.id and p.user_id = @user_id
   ), '[]')::json as my_picks,
   (case when bop.mix_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'picking' then '[]'::json else coalesce((
-    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url,
+    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url,
       'mine', p.user_id = @user_id,
       'voted', exists (select 1 from bop.votes v where v.pick_id = p.id and v.voter_id = @user_id)) order by md5(p.id::text))
     from bop.picks p
@@ -59,7 +59,7 @@ select m.id, m.club_id, c.name as club_name, c.owner_id, m.theme, m.picks_close_
     select json_agg(json_build_object('userId', r.user_id, 'displayName', pl.display_name,
       'rank', r.rank, 'votes', r.votes, 'voted', r.voted, 'points', r.points,
       'picks', (
-        select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url,
+        select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url,
           'votes', (select count(*) from bop.votes v where v.pick_id = p.id)) order by p.created_at)
         from bop.picks p
         where p.mix_id = m.id and p.user_id = r.user_id
@@ -74,10 +74,10 @@ where m.id = @id
   and exists (select 1 from bop.club_players cp where cp.club_id = m.club_id and cp.user_id = @user_id);
 
 -- name: AddPick :one
-insert into bop.picks (mix_id, user_id, apple_music_id, isrc, title, artist, artwork_url)
-select @mix_id, @user_id, @apple_music_id, @isrc, @title, @artist, @artwork_url
+insert into bop.picks (mix_id, user_id, apple_music_id, isrc, title, artist, artwork_url, preview_url)
+select @mix_id, @user_id, @apple_music_id, @isrc, @title, @artist, @artwork_url, @preview_url
 where (select count(*) from bop.picks p where p.mix_id = @mix_id and p.user_id = @user_id) < @picks_per_player::int
-returning id, apple_music_id, title, artist, artwork_url;
+returning id, apple_music_id, title, artist, artwork_url, preview_url;
 
 -- name: RemovePick :execrows
 delete from bop.picks

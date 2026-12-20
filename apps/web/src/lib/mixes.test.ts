@@ -409,6 +409,7 @@ describe("headerArtwork", () => {
 		title: "Midnight City",
 		artist: "M83",
 		artworkUrl,
+		previewUrl: null,
 	});
 	const empty = { myPicks: [], ballot: [], results: [] };
 

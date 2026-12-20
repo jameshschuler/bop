@@ -83,6 +83,7 @@ export interface Song {
 	title: string;
 	artist: string;
 	artworkUrl: string | null;
+	previewUrl: string | null;
 }
 
 export interface Pick {
@@ -91,6 +92,7 @@ export interface Pick {
 	title: string;
 	artist: string;
 	artworkUrl: string | null;
+	previewUrl: string | null;
 }
 
 export interface Mix extends MixSummary {

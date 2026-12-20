@@ -37,6 +37,7 @@ type Song struct {
 	Title      string  `json:"title"`
 	Artist     string  `json:"artist"`
 	ArtworkURL *string `json:"artworkUrl"`
+	PreviewURL *string `json:"previewUrl"`
 	ISRC       *string `json:"-"`
 }
 
@@ -133,6 +134,9 @@ type apiSong struct {
 		Artwork    struct {
 			URL string `json:"url"`
 		} `json:"artwork"`
+		Previews []struct {
+			URL string `json:"url"`
+		} `json:"previews"`
 	} `json:"attributes"`
 }
 
@@ -141,6 +145,9 @@ func (s apiSong) song() Song {
 	if template := s.Attributes.Artwork.URL; template != "" {
 		artwork := strings.NewReplacer("{w}", artworkSize, "{h}", artworkSize).Replace(template)
 		song.ArtworkURL = &artwork
+	}
+	if len(s.Attributes.Previews) > 0 && s.Attributes.Previews[0].URL != "" {
+		song.PreviewURL = &s.Attributes.Previews[0].URL
 	}
 	if s.Attributes.ISRC != "" {
 		song.ISRC = &s.Attributes.ISRC
