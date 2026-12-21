@@ -128,6 +128,7 @@ func (s *Server) addPick(w http.ResponseWriter, r *http.Request) error {
 		Title:          song.Title,
 		Artist:         song.Artist,
 		ArtworkURL:     song.ArtworkURL,
+		PreviewURL:     song.PreviewURL,
 		PicksPerPlayer: found.PicksPerPlayer,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

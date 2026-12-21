@@ -21,7 +21,8 @@ import (
 
 const searchBody = `{"results":{"songs":{"data":[
 	{"id":"1440833098","attributes":{"name":"Time to Pretend","artistName":"MGMT","isrc":"USSM10703546",
-	 "artwork":{"url":"https://is1-ssl.mzstatic.com/image/thumb/Music/{w}x{h}bb.jpg"}}},
+	 "artwork":{"url":"https://is1-ssl.mzstatic.com/image/thumb/Music/{w}x{h}bb.jpg"},
+	 "previews":[{"url":"https://audio-ssl.itunes.apple.com/preview.m4a"}]}},
 	{"id":"1435546528","attributes":{"name":"Midnight City","artistName":"M83","artwork":{}}}
 ]}}}`
 
@@ -125,11 +126,14 @@ func TestSearch(t *testing.T) {
 	if first.ArtworkURL == nil || *first.ArtworkURL != "https://is1-ssl.mzstatic.com/image/thumb/Music/300x300bb.jpg" {
 		t.Errorf("artwork = %v, want the 300px image", first.ArtworkURL)
 	}
+	if first.PreviewURL == nil || *first.PreviewURL != "https://audio-ssl.itunes.apple.com/preview.m4a" {
+		t.Errorf("preview = %v, want the first preview clip", first.PreviewURL)
+	}
 	if first.ISRC == nil || *first.ISRC != "USSM10703546" {
 		t.Errorf("isrc = %v, want USSM10703546", first.ISRC)
 	}
-	if second := songs[1]; second.ArtworkURL != nil || second.ISRC != nil {
-		t.Errorf("second = %+v, want no artwork or ISRC", second)
+	if second := songs[1]; second.ArtworkURL != nil || second.PreviewURL != nil || second.ISRC != nil {
+		t.Errorf("second = %+v, want no artwork, preview or ISRC", second)
 	}
 	if f.lastPath != "/v1/catalog/gb/search" {
 		t.Errorf("path = %s, want the gb catalog", f.lastPath)

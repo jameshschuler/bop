@@ -14,10 +14,10 @@ import (
 )
 
 const addPick = `-- name: AddPick :one
-insert into bop.picks (mix_id, user_id, apple_music_id, isrc, title, artist, artwork_url)
-select $1, $2, $3, $4, $5, $6, $7
-where (select count(*) from bop.picks p where p.mix_id = $1 and p.user_id = $2) < $8::int
-returning id, apple_music_id, title, artist, artwork_url
+insert into bop.picks (mix_id, user_id, apple_music_id, isrc, title, artist, artwork_url, preview_url)
+select $1, $2, $3, $4, $5, $6, $7, $8
+where (select count(*) from bop.picks p where p.mix_id = $1 and p.user_id = $2) < $9::int
+returning id, apple_music_id, title, artist, artwork_url, preview_url
 `
 
 type AddPickParams struct {
@@ -28,6 +28,7 @@ type AddPickParams struct {
 	Title          string    `json:"title"`
 	Artist         string    `json:"artist"`
 	ArtworkURL     *string   `json:"artworkUrl"`
+	PreviewURL     *string   `json:"previewUrl"`
 	PicksPerPlayer int32     `json:"picksPerPlayer"`
 }
 
@@ -37,6 +38,7 @@ type AddPickRow struct {
 	Title        string    `json:"title"`
 	Artist       string    `json:"artist"`
 	ArtworkURL   *string   `json:"artworkUrl"`
+	PreviewURL   *string   `json:"previewUrl"`
 }
 
 func (q *Queries) AddPick(ctx context.Context, arg AddPickParams) (AddPickRow, error) {
@@ -48,6 +50,7 @@ func (q *Queries) AddPick(ctx context.Context, arg AddPickParams) (AddPickRow, e
 		arg.Title,
 		arg.Artist,
 		arg.ArtworkURL,
+		arg.PreviewURL,
 		arg.PicksPerPlayer,
 	)
 	var i AddPickRow
@@ -57,6 +60,7 @@ func (q *Queries) AddPick(ctx context.Context, arg AddPickParams) (AddPickRow, e
 		&i.Title,
 		&i.Artist,
 		&i.ArtworkURL,
+		&i.PreviewURL,
 	)
 	return i, err
 }
@@ -160,12 +164,12 @@ select m.id, m.club_id, c.name as club_name, c.owner_id, m.theme, m.picks_close_
     where cp.club_id = m.club_id
   )::json as players,
   coalesce((
-    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url) order by p.created_at)
+    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url) order by p.created_at)
     from bop.picks p
     where p.mix_id = m.id and p.user_id = $1
   ), '[]')::json as my_picks,
   (case when bop.mix_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) = 'picking' then '[]'::json else coalesce((
-    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url,
+    select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url,
       'mine', p.user_id = $1,
       'voted', exists (select 1 from bop.votes v where v.pick_id = p.id and v.voter_id = $1)) order by md5(p.id::text))
     from bop.picks p
@@ -178,7 +182,7 @@ select m.id, m.club_id, c.name as club_name, c.owner_id, m.theme, m.picks_close_
     select json_agg(json_build_object('userId', r.user_id, 'displayName', pl.display_name,
       'rank', r.rank, 'votes', r.votes, 'voted', r.voted, 'points', r.points,
       'picks', (
-        select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url,
+        select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url,
           'votes', (select count(*) from bop.votes v where v.pick_id = p.id)) order by p.created_at)
         from bop.picks p
         where p.mix_id = m.id and p.user_id = r.user_id

@@ -137,7 +137,7 @@ func (f *fakeStore) AddPick(_ context.Context, arg db.AddPickParams) (db.AddPick
 		return db.AddPickRow{}, f.pickErr
 	}
 	f.picks = append(f.picks, arg)
-	return db.AddPickRow{ID: testPickID, AppleMusicID: arg.AppleMusicID, Title: arg.Title, Artist: arg.Artist, ArtworkURL: arg.ArtworkURL}, nil
+	return db.AddPickRow{ID: testPickID, AppleMusicID: arg.AppleMusicID, Title: arg.Title, Artist: arg.Artist, ArtworkURL: arg.ArtworkURL, PreviewURL: arg.PreviewURL}, nil
 }
 
 func (f *fakeStore) RemovePick(_ context.Context, arg db.RemovePickParams) (int64, error) {

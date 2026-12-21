@@ -136,6 +136,7 @@ type Pick struct {
 	Artist       string    `json:"artist"`
 	ArtworkURL   *string   `json:"artworkUrl"`
 	CreatedAt    time.Time `json:"createdAt"`
+	PreviewURL   *string   `json:"previewUrl"`
 }
 
 type Player struct {
