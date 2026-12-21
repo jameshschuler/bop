@@ -31,6 +31,17 @@ export const defaultClubForm: ClubForm = {
 	allowGuests: false,
 };
 
+export function clubFormFrom(club: Club): ClubForm {
+	return {
+		name: club.name,
+		picksPerPlayer: club.picksPerPlayer,
+		votesPerPlayer: club.votesPerPlayer,
+		pointsPerVote: club.pointsPerVote,
+		podiumPoints: club.podiumPoints,
+		allowGuests: club.allowGuests,
+	};
+}
+
 export function podiumInOrder(podiumPoints: number[]): boolean {
 	return podiumPoints.every(
 		(points, i) => i === 0 || points <= podiumPoints[i - 1],

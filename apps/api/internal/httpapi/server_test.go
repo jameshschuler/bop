@@ -46,10 +46,17 @@ type fakeStore struct {
 	unvotes      []db.RemoveVoteParams
 	mixErr       error
 
-	toScore  map[uuid.UUID][]db.ListMixesToScoreRow
-	tallies  map[uuid.UUID][]db.ListTalliesRow
-	scored   map[uuid.UUID][]db.AddResultParams
-	scoreErr error
+	toScore map[uuid.UUID][]db.ListMixesToScoreRow
+
+	clubOwner    *uuid.UUID
+	clubUpdates  []db.UpdateClubParams
+	deletedClubs []uuid.UUID
+	mixUpdates   []db.UpdateMixParams
+	mixMovedOn   bool
+	deletedMixes []uuid.UUID
+	tallies      map[uuid.UUID][]db.ListTalliesRow
+	scored       map[uuid.UUID][]db.AddResultParams
+	scoreErr     error
 }
 
 func (f *fakeStore) ListMixesToScore(_ context.Context, clubID uuid.UUID) ([]db.ListMixesToScoreRow, error) {
@@ -356,4 +363,34 @@ func TestCORS(t *testing.T) {
 	if got := res.Header.Get("Access-Control-Allow-Origin"); got != allowedOrigin {
 		t.Errorf("Access-Control-Allow-Origin = %q, want %q", got, allowedOrigin)
 	}
+}
+
+func (f *fakeStore) GetClubOwner(_ context.Context, arg db.GetClubOwnerParams) (uuid.UUID, error) {
+	if f.clubOwner == nil || arg.ID != testClubID {
+		return uuid.Nil, pgx.ErrNoRows
+	}
+	return *f.clubOwner, nil
+}
+
+func (f *fakeStore) UpdateClub(_ context.Context, arg db.UpdateClubParams) error {
+	f.clubUpdates = append(f.clubUpdates, arg)
+	return nil
+}
+
+func (f *fakeStore) DeleteClub(_ context.Context, id uuid.UUID) error {
+	f.deletedClubs = append(f.deletedClubs, id)
+	return nil
+}
+
+func (f *fakeStore) UpdateMix(_ context.Context, arg db.UpdateMixParams) (int64, error) {
+	if f.mixMovedOn {
+		return 0, nil
+	}
+	f.mixUpdates = append(f.mixUpdates, arg)
+	return 1, nil
+}
+
+func (f *fakeStore) DeleteMix(_ context.Context, id uuid.UUID) error {
+	f.deletedMixes = append(f.deletedMixes, id)
+	return nil
 }

@@ -207,3 +207,59 @@ func (s *Server) mixForPlayer(r *http.Request) (db.GetMixForPlayerRow, error) {
 	}
 	return found, nil
 }
+
+func (s *Server) updateMix(w http.ResponseWriter, r *http.Request) error {
+	found, err := s.mixForPlayer(r)
+	if err != nil {
+		return err
+	}
+	if err := mix.CanManage(found.OwnerID == auth.FromContext(r.Context()).ID); err != nil {
+		return forbidden(err.Error())
+	}
+	var body struct {
+		Theme        string    `json:"theme"`
+		PicksCloseAt time.Time `json:"picksCloseAt"`
+		VotesCloseAt time.Time `json:"votesCloseAt"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	current := mix.Settings{Theme: found.Theme, PicksCloseAt: found.PicksCloseAt, VotesCloseAt: found.VotesCloseAt}
+	settings, err := mix.EditSettings(found.Status, current, mix.Settings(body), time.Now())
+	if errors.Is(err, mix.ErrMixFinished) {
+		return conflict(err.Error())
+	}
+	if err != nil {
+		return badRequest(err.Error())
+	}
+	updated, err := s.store.UpdateMix(r.Context(), db.UpdateMixParams{
+		ID:           found.ID,
+		Status:       found.Status,
+		Theme:        settings.Theme,
+		PicksCloseAt: settings.PicksCloseAt,
+		VotesCloseAt: settings.VotesCloseAt,
+	})
+	if err != nil {
+		return fmt.Errorf("update mix: %w", err)
+	}
+	if updated == 0 {
+		return conflict("this mix just moved on, so reload and try again")
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) deleteMix(w http.ResponseWriter, r *http.Request) error {
+	found, err := s.mixForPlayer(r)
+	if err != nil {
+		return err
+	}
+	if err := mix.CanManage(found.OwnerID == auth.FromContext(r.Context()).ID); err != nil {
+		return forbidden(err.Error())
+	}
+	if err := s.store.DeleteMix(r.Context(), found.ID); err != nil {
+		return fmt.Errorf("delete mix: %w", err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}

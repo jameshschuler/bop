@@ -61,6 +61,15 @@ func validPoints(points int32) bool {
 	return points >= 0 && points <= MaxPoints
 }
 
+var ErrNotClubOwner = errors.New("only the club owner can change the club")
+
+func CanManage(owner bool) error {
+	if !owner {
+		return ErrNotClubOwner
+	}
+	return nil
+}
+
 // CanStart and CanJoin return errors that are safe to show the player.
 func CanStart(guest bool) error {
 	if guest {

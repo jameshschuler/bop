@@ -122,6 +122,15 @@ func (q *Queries) CreateMix(ctx context.Context, arg CreateMixParams) (uuid.UUID
 	return id, err
 }
 
+const deleteMix = `-- name: DeleteMix :exec
+delete from bop.mixes where id = $1
+`
+
+func (q *Queries) DeleteMix(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteMix, id)
+	return err
+}
+
 const endPicking = `-- name: EndPicking :execrows
 update bop.mixes
 set picks_close_at = now()
@@ -355,4 +364,32 @@ type RemoveVoteParams struct {
 func (q *Queries) RemoveVote(ctx context.Context, arg RemoveVoteParams) error {
 	_, err := q.db.Exec(ctx, removeVote, arg.VoterID, arg.PickID, arg.MixID)
 	return err
+}
+
+const updateMix = `-- name: UpdateMix :execrows
+update bop.mixes
+set theme = $1, picks_close_at = $2, votes_close_at = $3
+where id = $4 and bop.mix_status_now(picks_close_at, votes_close_at, scored_at) = $5::bop.mix_status
+`
+
+type UpdateMixParams struct {
+	Theme        string    `json:"theme"`
+	PicksCloseAt time.Time `json:"picksCloseAt"`
+	VotesCloseAt time.Time `json:"votesCloseAt"`
+	ID           uuid.UUID `json:"id"`
+	Status       MixStatus `json:"status"`
+}
+
+func (q *Queries) UpdateMix(ctx context.Context, arg UpdateMixParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateMix,
+		arg.Theme,
+		arg.PicksCloseAt,
+		arg.VotesCloseAt,
+		arg.ID,
+		arg.Status,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

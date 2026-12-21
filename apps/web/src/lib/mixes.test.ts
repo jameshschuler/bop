@@ -3,6 +3,7 @@ import type { MixStatus } from "#/types/api";
 import {
 	closeTimes,
 	defaultMixForm,
+	editedCloseTimes,
 	endStageCopy,
 	formatCountdown,
 	formatDateTime,
@@ -14,7 +15,9 @@ import {
 	headerArtwork,
 	isOpen,
 	type MixForm,
+	mixFormFrom,
 	nextStep,
+	parseMixEdit,
 	parseMixForm,
 	playerProgress,
 	refetchDelay,
@@ -459,5 +462,108 @@ describe("headerArtwork", () => {
 		["no results", { ...empty, status: "done" as const }],
 	])("is empty with %s", (_name, mix) => {
 		expect(headerArtwork(mix)).toBeNull();
+	});
+});
+
+describe("editing a mix", () => {
+	const picking = {
+		theme: "Songs for a long drive",
+		status: "picking" as const,
+		picksCloseAt: new Date(2026, 11, 20, 20).toISOString(),
+		votesCloseAt: new Date(2026, 11, 22, 20).toISOString(),
+	};
+	const voting = {
+		...picking,
+		status: "voting" as const,
+		picksCloseAt: new Date(2026, 11, 16, 20).toISOString(),
+		votesCloseAt: new Date(2026, 11, 19, 20).toISOString(),
+	};
+
+	it("starts the picking form from the current times", () => {
+		expect(mixFormFrom(picking, now)).toEqual({
+			theme: "Songs for a long drive",
+			pickingDays: 3,
+			votingDays: 2,
+		});
+	});
+
+	it("counts voting days from today once voting is open", () => {
+		expect(mixFormFrom(voting, now).votingDays).toBe(2);
+	});
+
+	it("never starts below one day", () => {
+		expect(
+			mixFormFrom(
+				{ ...picking, picksCloseAt: new Date(2026, 11, 17, 20).toISOString() },
+				now,
+			).pickingDays,
+		).toBe(1);
+	});
+
+	const closingToday = {
+		...picking,
+		picksCloseAt: new Date(2026, 11, 17, 20).toISOString(),
+		votesCloseAt: new Date(2026, 11, 19, 20).toISOString(),
+	};
+
+	it("keeps both times when only the theme changes, even if picking closes today", () => {
+		const initial = mixFormFrom(closingToday, now);
+		expect(
+			parseMixEdit(
+				closingToday,
+				{ ...initial, theme: "Night drives" },
+				initial,
+				now,
+			),
+		).toEqual({
+			theme: "Night drives",
+			picksCloseAt: closingToday.picksCloseAt,
+			votesCloseAt: closingToday.votesCloseAt,
+		});
+	});
+
+	it("moves picking, and voting after it, when the picking stepper changes", () => {
+		const initial = mixFormFrom(picking, now);
+		expect(
+			editedCloseTimes(picking, { ...initial, pickingDays: 1 }, initial, now),
+		).toEqual({
+			picksCloseAt: new Date(2026, 11, 18, 20),
+			votesCloseAt: new Date(2026, 11, 20, 20),
+		});
+	});
+
+	it("moves only voting when the voting stepper changes while picking", () => {
+		const initial = mixFormFrom(picking, now);
+		expect(
+			editedCloseTimes(picking, { ...initial, votingDays: 4 }, initial, now),
+		).toEqual({
+			picksCloseAt: new Date(2026, 11, 20, 20),
+			votesCloseAt: new Date(2026, 11, 24, 20),
+		});
+	});
+
+	it("keeps picking's close and counts voting from today while voting", () => {
+		const initial = mixFormFrom(voting, now);
+		expect(
+			editedCloseTimes(voting, { ...initial, votingDays: 4 }, initial, now),
+		).toEqual({
+			picksCloseAt: new Date(2026, 11, 16, 20),
+			votesCloseAt: new Date(2026, 11, 21, 20),
+		});
+	});
+
+	it("tidies the theme and rejects a blank one", () => {
+		const initial = mixFormFrom(voting, now);
+		expect(
+			parseMixEdit(
+				voting,
+				{ ...initial, theme: "  Long   drives " },
+				initial,
+				now,
+			)?.theme,
+		).toBe("Long drives");
+		expect(
+			parseMixEdit(voting, { ...initial, theme: "  " }, initial, now),
+		).toBeNull();
 	});
 });

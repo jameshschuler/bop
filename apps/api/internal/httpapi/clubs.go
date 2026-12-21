@@ -25,20 +25,9 @@ func (s *Server) createClub(w http.ResponseWriter, r *http.Request) error {
 	if err := club.CanStart(user.Anonymous); err != nil {
 		return forbidden(err.Error())
 	}
-	var body struct {
-		Name           string  `json:"name"`
-		PicksPerPlayer int32   `json:"picksPerPlayer"`
-		VotesPerPlayer int32   `json:"votesPerPlayer"`
-		PointsPerVote  int32   `json:"pointsPerVote"`
-		PodiumPoints   []int32 `json:"podiumPoints"`
-		AllowGuests    bool    `json:"allowGuests"`
-	}
-	if err := decodeJSON(w, r, &body); err != nil {
-		return err
-	}
-	settings, err := club.NewSettings(club.Settings(body))
+	settings, err := decodeClubSettings(w, r)
 	if err != nil {
-		return badRequest(err.Error())
+		return err
 	}
 	id, err := s.store.CreateClub(r.Context(), db.CreateClubParams{
 		Name:           settings.Name,
@@ -134,4 +123,79 @@ func (s *Server) joinClub(w http.ResponseWriter, r *http.Request) error {
 	}
 	httpjson.Write(w, http.StatusOK, createdClub{ID: invite.ID})
 	return nil
+}
+
+func (s *Server) updateClub(w http.ResponseWriter, r *http.Request) error {
+	id, err := s.ownedClub(r)
+	if err != nil {
+		return err
+	}
+	settings, err := decodeClubSettings(w, r)
+	if err != nil {
+		return err
+	}
+	err = s.store.UpdateClub(r.Context(), db.UpdateClubParams{
+		ID:             id,
+		Name:           settings.Name,
+		PicksPerPlayer: settings.PicksPerPlayer,
+		VotesPerPlayer: settings.VotesPerPlayer,
+		PointsPerVote:  settings.PointsPerVote,
+		PodiumPoints:   settings.PodiumPoints,
+		AllowGuests:    settings.AllowGuests,
+	})
+	if err != nil {
+		return fmt.Errorf("update club: %w", err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) deleteClub(w http.ResponseWriter, r *http.Request) error {
+	id, err := s.ownedClub(r)
+	if err != nil {
+		return err
+	}
+	if err := s.store.DeleteClub(r.Context(), id); err != nil {
+		return fmt.Errorf("delete club: %w", err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) ownedClub(r *http.Request) (uuid.UUID, error) {
+	id, err := uuid.Parse(chi.URLParam(r, "clubID"))
+	if err != nil {
+		return uuid.Nil, notFound("club not found")
+	}
+	userID := auth.FromContext(r.Context()).ID
+	ownerID, err := s.store.GetClubOwner(r.Context(), db.GetClubOwnerParams{ID: id, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, notFound("club not found")
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("get club owner: %w", err)
+	}
+	if err := club.CanManage(ownerID == userID); err != nil {
+		return uuid.Nil, forbidden(err.Error())
+	}
+	return id, nil
+}
+
+func decodeClubSettings(w http.ResponseWriter, r *http.Request) (club.Settings, error) {
+	var body struct {
+		Name           string  `json:"name"`
+		PicksPerPlayer int32   `json:"picksPerPlayer"`
+		VotesPerPlayer int32   `json:"votesPerPlayer"`
+		PointsPerVote  int32   `json:"pointsPerVote"`
+		PodiumPoints   []int32 `json:"podiumPoints"`
+		AllowGuests    bool    `json:"allowGuests"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		return club.Settings{}, err
+	}
+	settings, err := club.NewSettings(club.Settings(body))
+	if err != nil {
+		return club.Settings{}, badRequest(err.Error())
+	}
+	return settings, nil
 }

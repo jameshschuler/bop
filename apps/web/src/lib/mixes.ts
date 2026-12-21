@@ -46,6 +46,84 @@ export function closeTimes(
 	};
 }
 
+function calendarDaysBetween(from: Date, to: Date): number {
+	const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+	const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+	return Math.round((end.getTime() - start.getTime()) / 86_400_000);
+}
+
+function clampDays(days: number, max: number): number {
+	return Math.min(Math.max(days, minDays), max);
+}
+
+export function mixFormFrom(
+	mix: Pick<Mix, "theme" | "status" | "picksCloseAt" | "votesCloseAt">,
+	now: Date,
+): MixForm {
+	const picksCloseAt = new Date(mix.picksCloseAt);
+	const votesCloseAt = new Date(mix.votesCloseAt);
+	return {
+		theme: mix.theme,
+		pickingDays: clampDays(
+			calendarDaysBetween(now, picksCloseAt),
+			maxPickingDays,
+		),
+		votingDays: clampDays(
+			calendarDaysBetween(
+				mix.status === "picking" ? picksCloseAt : now,
+				votesCloseAt,
+			),
+			maxVotingDays,
+		),
+	};
+}
+
+// Keeps each saved close time unless its stepper moved, so fixing the theme never shifts the schedule.
+export function editedCloseTimes(
+	mix: Pick<Mix, "status" | "picksCloseAt" | "votesCloseAt">,
+	form: MixForm,
+	initial: MixForm,
+	now: Date,
+): { picksCloseAt: Date; votesCloseAt: Date } {
+	const pickingMoved =
+		mix.status === "picking" && form.pickingDays !== initial.pickingDays;
+	const votingMoved = form.votingDays !== initial.votingDays;
+	const picksCloseAt = pickingMoved
+		? daysLater(now, form.pickingDays)
+		: new Date(mix.picksCloseAt);
+	if (!pickingMoved && !votingMoved) {
+		return { picksCloseAt, votesCloseAt: new Date(mix.votesCloseAt) };
+	}
+	const votingStart = mix.status === "picking" ? picksCloseAt : now;
+	return {
+		picksCloseAt,
+		votesCloseAt: daysLater(votingStart, form.votingDays),
+	};
+}
+
+export function parseMixEdit(
+	mix: Pick<Mix, "status" | "picksCloseAt" | "votesCloseAt">,
+	form: MixForm,
+	initial: MixForm,
+	now: Date,
+): NewMix | null {
+	const theme = tidyName(form.theme);
+	if (theme === "") {
+		return null;
+	}
+	const { picksCloseAt, votesCloseAt } = editedCloseTimes(
+		mix,
+		form,
+		initial,
+		now,
+	);
+	return {
+		theme,
+		picksCloseAt: picksCloseAt.toISOString(),
+		votesCloseAt: votesCloseAt.toISOString(),
+	};
+}
+
 export function parseMixForm(form: MixForm, now: Date): NewMix | null {
 	const theme = tidyName(form.theme);
 	if (theme === "") {

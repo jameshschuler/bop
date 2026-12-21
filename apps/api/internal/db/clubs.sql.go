@@ -67,6 +67,15 @@ func (q *Queries) CreateClub(ctx context.Context, arg CreateClubParams) (uuid.UU
 	return id, err
 }
 
+const deleteClub = `-- name: DeleteClub :exec
+delete from bop.clubs where id = $1
+`
+
+func (q *Queries) DeleteClub(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteClub, id)
+	return err
+}
+
 const getClubForPlayer = `-- name: GetClubForPlayer :one
 select c.id, c.name, c.owner_id, c.invite_code, c.picks_per_player, c.votes_per_player, c.points_per_vote, c.podium_points, c.allow_guests,
   (select json_agg(json_build_object('userId', cp.user_id, 'displayName', p.display_name, 'joinedAt', cp.joined_at,
@@ -127,6 +136,25 @@ func (q *Queries) GetClubForPlayer(ctx context.Context, arg GetClubForPlayerPara
 		&i.HasMixToScore,
 	)
 	return i, err
+}
+
+const getClubOwner = `-- name: GetClubOwner :one
+select c.owner_id
+from bop.clubs c
+where c.id = $1
+  and exists (select 1 from bop.club_players cp where cp.club_id = c.id and cp.user_id = $2)
+`
+
+type GetClubOwnerParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"userId"`
+}
+
+func (q *Queries) GetClubOwner(ctx context.Context, arg GetClubOwnerParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getClubOwner, arg.ID, arg.UserID)
+	var owner_id uuid.UUID
+	err := row.Scan(&owner_id)
+	return owner_id, err
 }
 
 const getInvite = `-- name: GetInvite :one
@@ -213,4 +241,34 @@ func (q *Queries) ListClubsForPlayer(ctx context.Context, userID uuid.UUID) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateClub = `-- name: UpdateClub :exec
+update bop.clubs
+set name = $1, picks_per_player = $2, votes_per_player = $3,
+  points_per_vote = $4, podium_points = $5, allow_guests = $6
+where id = $7
+`
+
+type UpdateClubParams struct {
+	Name           string    `json:"name"`
+	PicksPerPlayer int32     `json:"picksPerPlayer"`
+	VotesPerPlayer int32     `json:"votesPerPlayer"`
+	PointsPerVote  int32     `json:"pointsPerVote"`
+	PodiumPoints   []int32   `json:"podiumPoints"`
+	AllowGuests    bool      `json:"allowGuests"`
+	ID             uuid.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateClub(ctx context.Context, arg UpdateClubParams) error {
+	_, err := q.db.Exec(ctx, updateClub,
+		arg.Name,
+		arg.PicksPerPlayer,
+		arg.VotesPerPlayer,
+		arg.PointsPerVote,
+		arg.PodiumPoints,
+		arg.AllowGuests,
+		arg.ID,
+	)
+	return err
 }

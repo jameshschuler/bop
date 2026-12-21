@@ -31,6 +31,11 @@ type Store interface {
 	AddVote(ctx context.Context, arg db.AddVoteParams) (int64, error)
 	RemoveVote(ctx context.Context, arg db.RemoveVoteParams) error
 	ListMixesToScore(ctx context.Context, clubID uuid.UUID) ([]db.ListMixesToScoreRow, error)
+	GetClubOwner(ctx context.Context, arg db.GetClubOwnerParams) (uuid.UUID, error)
+	UpdateClub(ctx context.Context, arg db.UpdateClubParams) error
+	DeleteClub(ctx context.Context, id uuid.UUID) error
+	UpdateMix(ctx context.Context, arg db.UpdateMixParams) (int64, error)
+	DeleteMix(ctx context.Context, id uuid.UUID) error
 	ScoreMix(ctx context.Context, m db.ListMixesToScoreRow, score func(db.ListMixesToScoreRow, []db.ListTalliesRow) []db.AddResultParams) (bool, error)
 }
 
@@ -62,9 +67,13 @@ func NewHandler(store Store, songs Songs, authenticate func(http.Handler) http.H
 			r.Get("/clubs", handle(s.listClubs))
 			r.Post("/clubs", handle(s.createClub))
 			r.Get("/clubs/{clubID}", handle(s.getClub))
+			r.Patch("/clubs/{clubID}", handle(s.updateClub))
+			r.Delete("/clubs/{clubID}", handle(s.deleteClub))
 			r.Post("/invites/{code}/join", handle(s.joinClub))
 			r.Post("/clubs/{clubID}/mixes", handle(s.startMix))
 			r.Get("/mixes/{mixID}", handle(s.getMix))
+			r.Patch("/mixes/{mixID}", handle(s.updateMix))
+			r.Delete("/mixes/{mixID}", handle(s.deleteMix))
 			r.Post("/mixes/{mixID}/picks", handle(s.addPick))
 			r.Delete("/mixes/{mixID}/picks/{pickID}", handle(s.removePick))
 			r.Post("/mixes/{mixID}/end-stage", handle(s.endStage))

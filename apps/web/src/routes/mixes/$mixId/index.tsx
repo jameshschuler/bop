@@ -3,7 +3,7 @@ import { MixPage } from "#/components/mixes/MixPage";
 import { PlayerGate } from "#/components/players/PlayerGate";
 import { requireSession } from "#/lib/login";
 
-export const Route = createFileRoute("/mixes/$mixId")({
+export const Route = createFileRoute("/mixes/$mixId/")({
 	ssr: false,
 	beforeLoad: requireSession,
 	component: MixRoute,
