@@ -1,5 +1,11 @@
-import type { Club, NewClub } from "#/types/api";
-import { plural } from "./format";
+import type {
+	Club,
+	ClubPlayer,
+	ClubSummary,
+	MixSummary,
+	NewClub,
+} from "#/types/api";
+import { formatPoints, formatVotes, plural } from "./format";
 import { tidyName } from "./players";
 
 export const maxClubNameLength = 60;
@@ -9,68 +15,34 @@ export const maxPoints = 100;
 
 export interface ClubForm {
 	name: string;
-	picksPerPlayer: string;
-	votesPerPlayer: string;
-	pointsPerVote: string;
-	podiumPoints: string[];
+	picksPerPlayer: number;
+	votesPerPlayer: number;
+	pointsPerVote: number;
+	podiumPoints: number[];
 	allowGuests: boolean;
 }
 
 export const defaultClubForm: ClubForm = {
 	name: "",
-	picksPerPlayer: "1",
-	votesPerPlayer: "3",
-	pointsPerVote: "1",
-	podiumPoints: ["3", "2", "1"],
+	picksPerPlayer: 1,
+	votesPerPlayer: 3,
+	pointsPerVote: 1,
+	podiumPoints: [3, 2, 1],
 	allowGuests: false,
 };
 
-export function parseCount(
-	text: string,
-	min: number,
-	max: number,
-): number | null {
-	const trimmed = text.trim();
-	if (!/^\d+$/.test(trimmed)) {
-		return null;
-	}
-	const count = Number(trimmed);
-	return count >= min && count <= max ? count : null;
-}
-
-export function podiumInOrder(podiumPoints: string[]): boolean {
-	const points = podiumPoints
-		.map((text) => parseCount(text, 0, maxPoints))
-		.filter((count) => count !== null);
-	return points.every((count, i) => i === 0 || count <= points[i - 1]);
+export function podiumInOrder(podiumPoints: number[]): boolean {
+	return podiumPoints.every(
+		(points, i) => i === 0 || points <= podiumPoints[i - 1],
+	);
 }
 
 export function parseClubForm(form: ClubForm): NewClub | null {
 	const name = tidyName(form.name);
-	const picksPerPlayer = parseCount(form.picksPerPlayer, 1, maxPicksPerPlayer);
-	const votesPerPlayer = parseCount(form.votesPerPlayer, 1, maxVotesPerPlayer);
-	const pointsPerVote = parseCount(form.pointsPerVote, 0, maxPoints);
-	const podiumPoints = form.podiumPoints
-		.map((points) => parseCount(points, 0, maxPoints))
-		.filter((points) => points !== null);
-	if (
-		name === "" ||
-		picksPerPlayer === null ||
-		votesPerPlayer === null ||
-		pointsPerVote === null ||
-		podiumPoints.length !== form.podiumPoints.length ||
-		!podiumInOrder(form.podiumPoints)
-	) {
+	if (name === "" || !podiumInOrder(form.podiumPoints)) {
 		return null;
 	}
-	return {
-		name,
-		picksPerPlayer,
-		votesPerPlayer,
-		pointsPerVote,
-		podiumPoints,
-		allowGuests: form.allowGuests,
-	};
+	return { ...form, name };
 }
 
 export function inviteUrl(origin: string, code: string): string {
@@ -81,19 +53,60 @@ export function formatPlayerCount(count: number): string {
 	return plural(count, "player", "players");
 }
 
-export function formatRules(
+export interface ClubRule {
+	label: string;
+	value: string;
+}
+
+export function clubRules(
 	club: Pick<
 		Club,
-		"picksPerPlayer" | "votesPerPlayer" | "pointsPerVote" | "podiumPoints"
+		| "picksPerPlayer"
+		| "votesPerPlayer"
+		| "pointsPerVote"
+		| "podiumPoints"
+		| "allowGuests"
 	>,
+): ClubRule[] {
+	return [
+		{ label: "Songs per player", value: String(club.picksPerPlayer) },
+		{ label: "Votes per player", value: String(club.votesPerPlayer) },
+		{ label: "Points per vote", value: String(club.pointsPerVote) },
+		{ label: "Podium points", value: club.podiumPoints.join(" · ") },
+		{ label: "Guests", value: club.allowGuests ? "Can join" : "Need an email" },
+	];
+}
+
+export function formatStandingDetail(
+	player: Pick<ClubPlayer, "wins" | "votes" | "mixesPlayed">,
 ): string {
 	return [
-		`${plural(club.picksPerPlayer, "song", "songs")} and ${plural(club.votesPerPlayer, "vote", "votes")} each`,
-		`${plural(club.pointsPerVote, "point", "points")} per vote`,
-		`podium ${club.podiumPoints.join(", ")}`,
+		plural(player.wins, "win", "wins"),
+		formatVotes(player.votes),
+		`${plural(player.mixesPlayed, "mix", "mixes")} played`,
 	].join(" · ");
 }
 
-export function hasResults(club: Pick<Club, "mixes">): boolean {
+export function hasResults(club: {
+	mixes: Pick<MixSummary, "status">[];
+}): boolean {
 	return club.mixes.some((mix) => mix.status === "done");
+}
+
+export function formatClubCounts(
+	club: Pick<ClubSummary, "playerCount" | "mixCount">,
+): string {
+	const players = formatPlayerCount(club.playerCount);
+	return club.mixCount === 0
+		? players
+		: `${players} · ${plural(club.mixCount, "mix", "mixes")}`;
+}
+
+export function clubStanding(
+	club: Pick<ClubSummary, "scoredMixCount" | "myRank" | "myPoints">,
+): { rank: string; points: string } | null {
+	if (club.scoredMixCount === 0) {
+		return null;
+	}
+	return { rank: `#${club.myRank}`, points: formatPoints(club.myPoints) };
 }

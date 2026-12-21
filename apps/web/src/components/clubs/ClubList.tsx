@@ -10,9 +10,12 @@ export function ClubList() {
 
 	if (clubs.isPending) {
 		return (
-			<output aria-label="Loading clubs" className="flex flex-col gap-2">
-				<Skeleton className="h-14 w-full" />
-				<Skeleton className="h-14 w-full" />
+			<output
+				aria-label="Loading clubs"
+				className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+			>
+				<Skeleton className="h-18 w-full" />
+				<Skeleton className="h-18 w-full" />
 			</output>
 		);
 	}
@@ -33,7 +36,7 @@ export function ClubList() {
 		);
 	}
 	return (
-		<ul className="flex flex-col gap-2">
+		<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 			{clubs.data.map((club) => (
 				<li key={club.id}>
 					<ClubRow club={club} />

@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { AddEmailNotice } from "#/components/account/AddEmailNotice";
+import { TwoColumn } from "#/components/layout/TwoColumn";
 import { ErrorState } from "#/components/shared/ErrorState";
 import { NotFound } from "#/components/shared/NotFound";
 import { Skeleton } from "#/components/ui/skeleton";
 import { useAuthUser } from "#/hooks/useAuthUser";
-import { formatRules, hasResults } from "#/lib/clubs";
 import { ApiError } from "#/lib/http-errors";
 import { clubQuery } from "#/lib/queries";
-import { ClubMixes } from "./ClubMixes";
-import { ClubPlayers } from "./ClubPlayers";
+import { ClubRules } from "./ClubRules";
+import { ClubTabs } from "./ClubTabs";
 import { InviteLink } from "./InviteLink";
 
 export function ClubPage({ clubId }: { clubId: string }) {
@@ -42,22 +42,23 @@ export function ClubPage({ clubId }: { clubId: string }) {
 	}
 	return (
 		<section className="flex flex-col gap-6">
-			<div className="flex min-w-0 flex-col gap-1">
-				<h1 className="break-words text-xl font-semibold">{club.name}</h1>
-				<p className="text-sm text-muted-foreground">{formatRules(club)}</p>
-			</div>
+			<h1 className="break-words text-xl font-semibold sm:text-2xl">
+				{club.name}
+			</h1>
 			{user?.is_anonymous && (
 				<AddEmailNotice
 					title="Add your email"
 					description="Get an email when picking opens, when voting opens and when results are in. It also keeps your picks if you switch phones."
 				/>
 			)}
-			<ClubMixes club={club} isOwner={user?.id === club.ownerId} />
-			<InviteLink code={club.inviteCode} />
-			<ClubPlayers
-				players={club.players}
-				ownerId={club.ownerId}
-				showStandings={hasResults(club)}
+			<TwoColumn
+				main={<ClubTabs club={club} isOwner={user?.id === club.ownerId} />}
+				aside={
+					<>
+						<ClubRules club={club} />
+						<InviteLink code={club.inviteCode} />
+					</>
+				}
 			/>
 		</section>
 	);

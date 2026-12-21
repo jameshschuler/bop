@@ -14,7 +14,11 @@ export function EmailGate({ title, description, children }: EmailGateProps) {
 		return null;
 	}
 	if (user?.is_anonymous) {
-		return <AddEmailNotice title={title} description={description} />;
+		return (
+			<div className="max-w-xl">
+				<AddEmailNotice title={title} description={description} />
+			</div>
+		);
 	}
 	return children;
 }

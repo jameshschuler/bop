@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { formatPoints, formatVotes } from "#/lib/format";
 import { formatResultDetail } from "#/lib/mixes";
 import type { MixResult } from "#/types/api";
@@ -9,17 +10,31 @@ interface ResultRowProps {
 }
 
 export function ResultRow({ result, isMe }: ResultRowProps) {
+	const winner = result.rank === 1;
+
 	return (
-		<div className="flex flex-col">
+		<div className={cn("flex flex-col", winner && "bg-primary/10")}>
 			<div className="flex min-w-0 items-baseline gap-3 px-3 pt-3">
-				<span className="w-5 shrink-0 text-sm tabular-nums text-muted-foreground">
+				<span
+					className={cn(
+						"w-5 shrink-0 text-sm tabular-nums",
+						winner ? "font-semibold text-foreground" : "text-muted-foreground",
+					)}
+				>
 					{result.rank}
 				</span>
 				<div className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate font-medium">
-						{result.displayName}
+					<span className="flex min-w-0 items-center gap-2 font-medium">
+						<span className="truncate">{result.displayName}</span>
 						{isMe && (
-							<span className="font-normal text-muted-foreground"> (you)</span>
+							<span className="shrink-0 font-normal text-muted-foreground">
+								(you)
+							</span>
+						)}
+						{winner && (
+							<span className="shrink-0 rounded-md bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+								Winner
+							</span>
 						)}
 					</span>
 					<span className="text-sm tabular-nums text-muted-foreground">

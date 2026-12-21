@@ -8,6 +8,11 @@ export interface ClubSummary {
 	name: string;
 	ownerId: string;
 	playerCount: number;
+	mixCount: number;
+	scoredMixCount: number;
+	myPoints: number;
+	myRank: number;
+	latestMix: MixListItem | null;
 }
 
 export interface ClubPlayer {
@@ -16,6 +21,9 @@ export interface ClubPlayer {
 	joinedAt: string;
 	points: number;
 	rank: number;
+	votes: number;
+	wins: number;
+	mixesPlayed: number;
 }
 
 export interface Club {
@@ -29,7 +37,7 @@ export interface Club {
 	podiumPoints: number[];
 	allowGuests: boolean;
 	players: ClubPlayer[];
-	mixes: MixSummary[];
+	mixes: MixListItem[];
 }
 
 export interface NewClub {
@@ -61,6 +69,13 @@ export interface MixSummary {
 	picksCloseAt: string;
 	votesCloseAt: string;
 	status: MixStatus;
+}
+
+export interface MixListItem extends MixSummary {
+	picksPerPlayer: number;
+	picks: number;
+	votes: number;
+	votesAllowed: number;
 }
 
 export interface Song {

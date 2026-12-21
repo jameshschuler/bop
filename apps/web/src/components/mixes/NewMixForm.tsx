@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useState } from "react";
+import { CountStepper } from "#/components/shared/CountStepper";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -9,13 +10,13 @@ import {
 	closeTimes,
 	defaultMixForm,
 	formatDateTime,
+	formatDays,
 	maxPickingDays,
 	maxThemeLength,
 	maxVotingDays,
 	minDays,
 	parseMixForm,
 } from "#/lib/mixes";
-import { DayStepper } from "./DayStepper";
 
 export function NewMixForm({ clubId }: { clubId: string }) {
 	const [form, setForm] = useState(defaultMixForm);
@@ -37,7 +38,7 @@ export function NewMixForm({ clubId }: { clubId: string }) {
 	}
 
 	return (
-		<form onSubmit={handleSubmit} className="flex flex-col gap-6">
+		<form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-6">
 			<div className="flex flex-col gap-1">
 				<h1 className="text-xl font-semibold">Start a mix</h1>
 				<p className="text-sm text-muted-foreground">
@@ -56,18 +57,20 @@ export function NewMixForm({ clubId }: { clubId: string }) {
 					required
 				/>
 			</div>
-			<div className="grid gap-6 sm:grid-cols-2">
-				<DayStepper
+			<div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+				<CountStepper
 					label="Picking"
 					value={form.pickingDays}
+					valueText={formatDays(form.pickingDays)}
 					min={minDays}
 					max={maxPickingDays}
 					onChange={(pickingDays) => setForm({ ...form, pickingDays })}
 					hint={`Closes ${formatDateTime(picksCloseAt.toISOString())}`}
 				/>
-				<DayStepper
+				<CountStepper
 					label="Voting"
 					value={form.votingDays}
+					valueText={formatDays(form.votingDays)}
 					min={minDays}
 					max={maxVotingDays}
 					onChange={(votingDays) => setForm({ ...form, votingDays })}

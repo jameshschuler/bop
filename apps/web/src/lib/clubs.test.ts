@@ -1,36 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { MixStatus } from "#/types/api";
 import {
+	clubRules,
+	clubStanding,
 	defaultClubForm,
+	formatClubCounts,
 	formatPlayerCount,
-	formatRules,
+	formatStandingDetail,
 	hasResults,
 	inviteUrl,
 	parseClubForm,
-	parseCount,
 	podiumInOrder,
 } from "./clubs";
 
-describe("parseCount", () => {
-	it.each([
-		["0", 0, 100, 0],
-		["3", 0, 100, 3],
-		[" 12 ", 0, 100, 12],
-		["100", 0, 100, 100],
-		["101", 0, 100, null],
-		["0", 1, 10, null],
-		["-1", 0, 100, null],
-		["1.5", 0, 100, null],
-		["1e2", 0, 100, null],
-		["", 0, 100, null],
-		["three", 0, 100, null],
-	])("parses %j between %d and %d as %j", (text, min, max, want) => {
-		expect(parseCount(text, min, max)).toBe(want);
-	});
-});
-
 describe("parseClubForm", () => {
-	it("tidies the name and parses the numbers", () => {
+	it("tidies the name and keeps the settings", () => {
 		expect(
 			parseClubForm({ ...defaultClubForm, name: "  Friday   Bangers " }),
 		).toEqual({
@@ -57,13 +41,7 @@ describe("parseClubForm", () => {
 
 	it.each([
 		["a blank name", { ...defaultClubForm, name: "   " }],
-		["no songs per player", { ...roadTrip, picksPerPlayer: "0" }],
-		["too many songs per player", { ...roadTrip, picksPerPlayer: "6" }],
-		["no votes per player", { ...roadTrip, votesPerPlayer: "0" }],
-		["too many votes per player", { ...roadTrip, votesPerPlayer: "11" }],
-		["empty points per vote", { ...roadTrip, pointsPerVote: "" }],
-		["a bad podium place", { ...roadTrip, podiumPoints: ["3", "", "1"] }],
-		["a podium that goes up", { ...roadTrip, podiumPoints: ["1", "2", "3"] }],
+		["a podium that goes up", { ...roadTrip, podiumPoints: [1, 2, 3] }],
 	])("rejects %s", (_name, form) => {
 		expect(parseClubForm(form)).toBeNull();
 	});
@@ -71,13 +49,12 @@ describe("parseClubForm", () => {
 
 describe("podiumInOrder", () => {
 	it.each([
-		[["3", "2", "1"], true],
-		[["2", "2", "0"], true],
-		[["0", "0", "0"], true],
-		[["3", "", "1"], true],
-		[["3", "", "5"], false],
-		[["1", "2", "1"], false],
-		[["", "", ""], true],
+		[[3, 2, 1], true],
+		[[2, 2, 0], true],
+		[[0, 0, 0], true],
+		[[5], true],
+		[[1, 2, 1], false],
+		[[3, 1, 2], false],
 	])("%j is %s", (points, want) => {
 		expect(podiumInOrder(points)).toBe(want);
 	});
@@ -101,28 +78,46 @@ describe("formatPlayerCount", () => {
 	});
 });
 
-describe("formatRules", () => {
+describe("clubRules", () => {
+	const club = {
+		picksPerPlayer: 1,
+		votesPerPlayer: 3,
+		pointsPerVote: 1,
+		podiumPoints: [3, 2, 1],
+		allowGuests: false,
+	};
+
+	it("lists each setting", () => {
+		expect(clubRules(club)).toEqual([
+			{ label: "Songs per player", value: "1" },
+			{ label: "Votes per player", value: "3" },
+			{ label: "Points per vote", value: "1" },
+			{ label: "Podium points", value: "3 · 2 · 1" },
+			{ label: "Guests", value: "Need an email" },
+		]);
+	});
+
+	it("says when guests can join", () => {
+		expect(clubRules({ ...club, allowGuests: true }).at(-1)).toEqual({
+			label: "Guests",
+			value: "Can join",
+		});
+	});
+});
+
+describe("formatStandingDetail", () => {
 	it.each([
 		[
-			{
-				picksPerPlayer: 1,
-				votesPerPlayer: 3,
-				pointsPerVote: 1,
-				podiumPoints: [3, 2, 1],
-			},
-			"1 song and 3 votes each · 1 point per vote · podium 3, 2, 1",
+			{ wins: 2, votes: 12, mixesPlayed: 5 },
+			"2 wins · 12 votes · 5 mixes played",
 		],
+		[{ wins: 1, votes: 1, mixesPlayed: 1 }, "1 win · 1 vote · 1 mix played"],
 		[
-			{
-				picksPerPlayer: 2,
-				votesPerPlayer: 1,
-				pointsPerVote: 0,
-				podiumPoints: [5],
-			},
-			"2 songs and 1 vote each · 0 points per vote · podium 5",
+			{ wins: 0, votes: 0, mixesPlayed: 0 },
+			"0 wins · 0 votes · 0 mixes played",
 		],
-	])("formats %o", (club, want) => {
-		expect(formatRules(club)).toBe(want);
+	])("%o", (player, want) => {
+		expect(formatStandingDetail(player)).toBe(want);
 	});
 });
 
@@ -142,5 +137,29 @@ describe("hasResults", () => {
 		["one scored", [mix("voting"), mix("done")], true],
 	] as const)("%s", (_name, mixes, want) => {
 		expect(hasResults({ mixes: [...mixes] })).toBe(want);
+	});
+});
+
+describe("formatClubCounts", () => {
+	it.each([
+		[4, 3, "4 players · 3 mixes"],
+		[1, 1, "1 player · 1 mix"],
+		[2, 0, "2 players"],
+	])("%i players and %i mixes", (playerCount, mixCount, want) => {
+		expect(formatClubCounts({ playerCount, mixCount })).toBe(want);
+	});
+});
+
+describe("clubStanding", () => {
+	it("shows your rank and points once a mix is scored", () => {
+		expect(clubStanding({ scoredMixCount: 2, myRank: 2, myPoints: 9 })).toEqual(
+			{ rank: "#2", points: "9 pts" },
+		);
+	});
+
+	it("has nothing to show before any results", () => {
+		expect(
+			clubStanding({ scoredMixCount: 0, myRank: 1, myPoints: 0 }),
+		).toBeNull();
 	});
 });

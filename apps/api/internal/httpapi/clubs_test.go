@@ -146,7 +146,7 @@ func TestListClubs(t *testing.T) {
 		{
 			"one",
 			[]db.ListClubsForPlayerRow{{ID: testClubID, Name: "Friday Bangers", OwnerID: testUser.ID, PlayerCount: 4}},
-			`[{"id":"0b6e3d1a-5c2f-4e8b-9a7d-3f1e2c4b6a8d","name":"Friday Bangers","ownerId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","playerCount":4}]`,
+			`[{"id":"0b6e3d1a-5c2f-4e8b-9a7d-3f1e2c4b6a8d","name":"Friday Bangers","ownerId":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","playerCount":4,"mixCount":0,"scoredMixCount":0,"myPoints":0,"myRank":0,"latestMix":null}]`,
 		},
 	}
 	for _, tt := range tests {

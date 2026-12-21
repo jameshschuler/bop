@@ -38,6 +38,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			},
 		],
 		links: [
+			{
+				rel: "preload",
+				href: "/fonts/bricolage-grotesque-latin.woff2",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
 			{ rel: "stylesheet", href: appCss },
 			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
@@ -55,7 +62,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			</head>
 			<body>
 				<AppHeader />
-				<main className="mx-auto w-full max-w-2xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+2rem)] pl-[max(1rem,env(safe-area-inset-left))] sm:pt-6">
+				<main className="mx-auto w-full max-w-5xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+2rem)] pl-[max(1rem,env(safe-area-inset-left))] sm:pt-6">
 					{children}
 				</main>
 				<TanStackDevtools

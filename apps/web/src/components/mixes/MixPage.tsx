@@ -1,22 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { TwoColumn } from "#/components/layout/TwoColumn";
 import { ErrorState } from "#/components/shared/ErrorState";
 import { NotFound } from "#/components/shared/NotFound";
 import { Skeleton } from "#/components/ui/skeleton";
-import { useAuthUser } from "#/hooks/useAuthUser";
 import { ApiError } from "#/lib/http-errors";
+import { playerProgress } from "#/lib/mixes";
 import { mixQuery } from "#/lib/queries";
 import { Ballot } from "./Ballot";
-import { EndStageButton } from "./EndStageButton";
+import { MixHeader } from "./MixHeader";
 import { MixResults } from "./MixResults";
-import { MixStatusText } from "./MixStatusText";
 import { MyPicks } from "./MyPicks";
 import { PlayerProgress } from "./PlayerProgress";
 import { SongSearch } from "./SongSearch";
 
 export function MixPage({ mixId }: { mixId: string }) {
 	const { data: mix, error, refetch } = useQuery(mixQuery(mixId));
-	const user = useAuthUser();
 
 	if (error instanceof ApiError && error.status === 404) {
 		return (
@@ -40,32 +38,26 @@ export function MixPage({ mixId }: { mixId: string }) {
 			</output>
 		);
 	}
+	const progress = playerProgress(mix);
 	const canPick =
 		mix.status === "picking" && mix.myPicks.length < mix.picksPerPlayer;
 
 	return (
 		<section className="flex flex-col gap-6">
-			<div className="flex min-w-0 flex-col gap-1">
-				<Link
-					to="/clubs/$clubId"
-					params={{ clubId: mix.clubId }}
-					className="self-start truncate rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-				>
-					{mix.clubName}
-				</Link>
-				<h1 className="break-words text-xl font-semibold">{mix.theme}</h1>
-				<p className="text-sm tabular-nums text-muted-foreground">
-					<MixStatusText mix={mix} />
-				</p>
-			</div>
-			{mix.status === "voting" && <Ballot mix={mix} />}
-			{mix.status === "done" && <MixResults mix={mix} />}
-			{(mix.status === "picking" || mix.status === "scoring") && (
-				<MyPicks mix={mix} />
-			)}
-			{canPick && <SongSearch mix={mix} />}
-			<PlayerProgress mix={mix} />
-			{user?.id === mix.ownerId && <EndStageButton mix={mix} />}
+			<MixHeader mix={mix} />
+			<TwoColumn
+				main={
+					<>
+						{mix.status === "voting" && <Ballot mix={mix} />}
+						{mix.status === "done" && <MixResults mix={mix} />}
+						{(mix.status === "picking" || mix.status === "scoring") && (
+							<MyPicks mix={mix} />
+						)}
+						{canPick && <SongSearch mix={mix} />}
+					</>
+				}
+				aside={progress && <PlayerProgress progress={progress} />}
+			/>
 		</section>
 	);
 }

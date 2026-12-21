@@ -1,13 +1,7 @@
 import { cn } from "cn";
-import { playerProgress } from "#/lib/mixes";
-import type { Mix } from "#/types/api";
+import type { PlayerProgress as Progress } from "#/lib/mixes";
 
-export function PlayerProgress({ mix }: { mix: Mix }) {
-	const progress = playerProgress(mix);
-
-	if (!progress) {
-		return null;
-	}
+export function PlayerProgress({ progress }: { progress: Progress }) {
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex min-w-0 items-baseline justify-between gap-3">

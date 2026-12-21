@@ -36,7 +36,7 @@ export function InvitePage({ code }: { code: string }) {
 		);
 	}
 	return (
-		<section className="flex flex-col gap-4">
+		<section className="flex max-w-xl flex-col gap-4">
 			<div className="flex min-w-0 flex-col gap-1">
 				<p className="break-words text-sm text-muted-foreground">
 					{invite.ownerName} invited you to

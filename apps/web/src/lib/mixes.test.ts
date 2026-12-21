@@ -11,11 +11,14 @@ import {
 	formatPicksLeft,
 	formatResultDetail,
 	formatVotesLeft,
+	headerArtwork,
 	isOpen,
 	type MixForm,
+	nextStep,
 	parseMixForm,
 	playerProgress,
 	refetchDelay,
+	stageIndex,
 	tickInterval,
 } from "./mixes";
 
@@ -339,5 +342,121 @@ describe("formatResultDetail", () => {
 		[2, false, "2 votes · Didn't vote, so no podium points"],
 	])("%i votes, voted %s", (votes, voted, want) => {
 		expect(formatResultDetail({ votes, voted })).toBe(want);
+	});
+});
+
+describe("stageIndex", () => {
+	it.each([
+		["picking", 0],
+		["voting", 1],
+		["scoring", 2],
+		["done", 2],
+	] as const)("%s is stage %i", (status, want) => {
+		expect(stageIndex(status)).toBe(want);
+	});
+});
+
+describe("nextStep", () => {
+	const mix = (
+		status: MixStatus,
+		picks: number,
+		votes = 0,
+		votesAllowed = 3,
+	) => ({
+		id: "m",
+		theme: "Songs for a long drive",
+		picksCloseAt: "2026-12-20T20:00:00Z",
+		votesCloseAt: "2026-12-22T20:00:00Z",
+		status,
+		picksPerPlayer: 2,
+		picks,
+		votes,
+		votesAllowed,
+	});
+
+	it.each([
+		["no picks yet", mix("picking", 0), "Pick 2 more songs", true],
+		["one pick left", mix("picking", 1), "Pick 1 more song", true],
+		["all picked", mix("picking", 2), "You've picked", false],
+		["voting, none cast", mix("voting", 1, 0), "Vote now", true],
+		["voting, some cast", mix("voting", 1, 2), "1 vote left", true],
+		["voting, all cast", mix("voting", 1, 3), "You've voted", false],
+		[
+			"voting, didn't pick",
+			mix("voting", 0, 0, 0),
+			"You didn't pick this time",
+			false,
+		],
+		[
+			"voting, nothing to vote for",
+			mix("voting", 2, 0, 0),
+			"Nothing to vote for",
+			false,
+		],
+	] as const)("%s", (_name, item, label, yourTurn) => {
+		expect(nextStep(item)).toEqual({ label, yourTurn });
+	});
+
+	it.each(["scoring", "done"] as const)("has no step when %s", (status) => {
+		expect(nextStep(mix(status, 1))).toBeNull();
+	});
+});
+
+describe("headerArtwork", () => {
+	const song = (id: string, artworkUrl: string | null) => ({
+		id,
+		appleMusicId: id,
+		title: "Midnight City",
+		artist: "M83",
+		artworkUrl,
+	});
+	const empty = { myPicks: [], ballot: [], results: [] };
+
+	it("uses your first pick with art while picking", () => {
+		expect(
+			headerArtwork({
+				...empty,
+				status: "picking",
+				myPicks: [song("a", null), song("b", "b.jpg")],
+			}),
+		).toBe("b.jpg");
+	});
+
+	it("uses the ballot while voting", () => {
+		expect(
+			headerArtwork({
+				...empty,
+				status: "voting",
+				myPicks: [song("a", "a.jpg")],
+				ballot: [{ ...song("c", "c.jpg"), mine: false, voted: false }],
+			}),
+		).toBe("c.jpg");
+	});
+
+	it("uses the winner's song when results are in", () => {
+		expect(
+			headerArtwork({
+				...empty,
+				status: "done",
+				results: [
+					{
+						userId: "u",
+						displayName: "Ana",
+						rank: 1,
+						votes: 3,
+						voted: true,
+						points: 6,
+						picks: [{ ...song("w", "w.jpg"), votes: 3 }],
+					},
+				],
+			}),
+		).toBe("w.jpg");
+	});
+
+	it.each([
+		["nothing picked", { ...empty, status: "picking" as const }],
+		["no results", { ...empty, status: "done" as const }],
+	])("is empty with %s", (_name, mix) => {
+		expect(headerArtwork(mix)).toBeNull();
 	});
 });
