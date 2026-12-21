@@ -564,3 +564,30 @@ func TestMixSummaries(t *testing.T) {
 		t.Errorf("Ana's clubs = %+v, want the club with no mixes in the list", anaClubs)
 	}
 }
+
+func TestPickKeepsItsPreview(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana := d.newPlayer(t, "Ana")
+	mixID := d.newMix(t, d.newClub(t, ana), time.Hour, 2*time.Hour)
+	preview := "https://audio-ssl.itunes.apple.com/preview.m4a"
+	pick, err := d.store.AddPick(ctx, db.AddPickParams{MixID: mixID, UserID: ana, AppleMusicID: "1440833098", Title: "Kids", Artist: "MGMT", PreviewURL: &preview, PicksPerPlayer: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pick.PreviewURL == nil || *pick.PreviewURL != preview {
+		t.Errorf("added pick preview = %v, want %s", pick.PreviewURL, preview)
+	}
+
+	found, err := d.store.GetMixForPlayer(ctx, db.GetMixForPlayerParams{ID: mixID, UserID: ana})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var picks []struct{ PreviewURL string }
+	if err := json.Unmarshal(found.MyPicks, &picks); err != nil {
+		t.Fatal(err)
+	}
+	if len(picks) != 1 || picks[0].PreviewURL != preview {
+		t.Errorf("my picks = %+v, want the preview", picks)
+	}
+}

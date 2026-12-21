@@ -8,6 +8,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { AppHeader } from "#/components/layout/AppHeader";
+import { PlayerProvider } from "#/contexts/player-context";
 import appCss from "../styles.css?url";
 
 interface RouterContext {
@@ -61,10 +62,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<HeadContent />
 			</head>
 			<body>
-				<AppHeader />
-				<main className="mx-auto w-full max-w-5xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+2rem)] pl-[max(1rem,env(safe-area-inset-left))] sm:pt-6">
-					{children}
-				</main>
+				<PlayerProvider>
+					<AppHeader />
+					<main className="mx-auto w-full max-w-5xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+2rem)] pl-[max(1rem,env(safe-area-inset-left))] sm:pt-6">
+						{children}
+					</main>
+				</PlayerProvider>
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
 					plugins={[

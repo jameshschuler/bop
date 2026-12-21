@@ -23,8 +23,9 @@ var (
 	testPickID  = uuid.MustParse("c4e6a8b0-2d4f-4a6c-8e0b-2d4f6a8c0e2b")
 	testArtwork = "https://is1-ssl.mzstatic.com/image/thumb/Music/300x300bb.jpg"
 	testISRC    = "USSM10703546"
+	testPreview = "https://audio-ssl.itunes.apple.com/preview.m4a"
 	testSongs   = map[string]applemusic.Song{
-		testSongID: {ID: testSongID, Title: "Time to Pretend", Artist: "MGMT", ArtworkURL: &testArtwork, ISRC: &testISRC},
+		testSongID: {ID: testSongID, Title: "Time to Pretend", Artist: "MGMT", ArtworkURL: &testArtwork, PreviewURL: &testPreview, ISRC: &testISRC},
 	}
 )
 
@@ -179,7 +180,7 @@ func TestSearchSongs(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", status, body)
 	}
-	if want := `[{"id":"1440833098","title":"Time to Pretend","artist":"MGMT","artworkUrl":"https://is1-ssl.mzstatic.com/image/thumb/Music/300x300bb.jpg"}]`; body != want {
+	if want := `[{"id":"1440833098","title":"Time to Pretend","artist":"MGMT","artworkUrl":"https://is1-ssl.mzstatic.com/image/thumb/Music/300x300bb.jpg","previewUrl":"https://audio-ssl.itunes.apple.com/preview.m4a"}]`; body != want {
 		t.Errorf("body = %s, want %s", body, want)
 	}
 }
@@ -203,7 +204,7 @@ func TestAddPick(t *testing.T) {
 	if status != http.StatusCreated {
 		t.Fatalf("status = %d, want 201 (body %s)", status, body)
 	}
-	if want := `{"id":"c4e6a8b0-2d4f-4a6c-8e0b-2d4f6a8c0e2b","appleMusicId":"1440833098","title":"Time to Pretend","artist":"MGMT","artworkUrl":"https://is1-ssl.mzstatic.com/image/thumb/Music/300x300bb.jpg"}`; body != want {
+	if want := `{"id":"c4e6a8b0-2d4f-4a6c-8e0b-2d4f6a8c0e2b","appleMusicId":"1440833098","title":"Time to Pretend","artist":"MGMT","artworkUrl":"https://is1-ssl.mzstatic.com/image/thumb/Music/300x300bb.jpg","previewUrl":"https://audio-ssl.itunes.apple.com/preview.m4a"}`; body != want {
 		t.Errorf("body = %s, want %s", body, want)
 	}
 	if len(store.picks) != 1 {
