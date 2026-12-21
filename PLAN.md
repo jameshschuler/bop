@@ -114,3 +114,4 @@ Song search uses Bop's own developer token, signed with a MusicKit key, so it wo
 - More vote settings
 - In-app notifications
 - Achievements
+- Player avatars, shown in standings, results and who's picked or voted

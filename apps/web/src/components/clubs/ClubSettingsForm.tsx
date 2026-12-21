@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CountStepper } from "#/components/shared/CountStepper";
+import { SettingsGroup } from "#/components/shared/SettingsGroup";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -64,7 +65,7 @@ export function ClubSettingsForm({
 					required
 				/>
 			</div>
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+			<SettingsGroup title="Rules">
 				<CountStepper
 					label="Songs per player"
 					value={form.picksPerPlayer}
@@ -86,7 +87,7 @@ export function ClubSettingsForm({
 					max={maxPoints}
 					onChange={setCount("pointsPerVote")}
 				/>
-			</div>
+			</SettingsGroup>
 			<PodiumPointsField
 				value={form.podiumPoints}
 				onChange={(podiumPoints) => setForm({ ...form, podiumPoints })}

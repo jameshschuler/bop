@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { AddEmailNotice } from "#/components/account/AddEmailNotice";
 import { TwoColumn } from "#/components/layout/TwoColumn";
 import { ErrorState } from "#/components/shared/ErrorState";
@@ -44,9 +45,17 @@ export function ClubPage({ clubId }: { clubId: string }) {
 	return (
 		<section className="flex flex-col gap-6">
 			<div className="flex min-w-0 items-start justify-between gap-3">
-				<h1 className="min-w-0 break-words text-xl font-semibold sm:text-2xl">
-					{club.name}
-				</h1>
+				<div className="flex min-w-0 flex-col gap-1">
+					<Link
+						to="/"
+						className="self-start rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+					>
+						Your clubs
+					</Link>
+					<h1 className="break-words text-xl font-semibold sm:text-2xl">
+						{club.name}
+					</h1>
+				</div>
 				{user?.id === club.ownerId && <ClubOwnerMenu club={club} />}
 			</div>
 			{user?.is_anonymous && (

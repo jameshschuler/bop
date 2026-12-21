@@ -32,7 +32,7 @@ export function ClubOwnerMenu({ club }: { club: Club }) {
 				>
 					<EllipsisIcon />
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-44">
+				<DropdownMenuContent align="end" className="w-36">
 					<DropdownMenuItem
 						onClick={() =>
 							navigate({
@@ -42,7 +42,7 @@ export function ClubOwnerMenu({ club }: { club: Club }) {
 						}
 					>
 						<PencilIcon className="text-muted-foreground" />
-						Edit club
+						Edit
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
@@ -53,7 +53,7 @@ export function ClubOwnerMenu({ club }: { club: Club }) {
 						}}
 					>
 						<Trash2Icon />
-						Delete club
+						Delete
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

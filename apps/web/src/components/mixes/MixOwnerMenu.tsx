@@ -53,7 +53,7 @@ export function MixOwnerMenu({ mix }: { mix: Mix }) {
 							}
 						>
 							<PencilIcon className="text-muted-foreground" />
-							Edit mix
+							Edit
 						</DropdownMenuItem>
 					)}
 					{isOpen(mix) && <DropdownMenuSeparator />}
@@ -65,7 +65,7 @@ export function MixOwnerMenu({ mix }: { mix: Mix }) {
 						}}
 					>
 						<Trash2Icon />
-						Delete mix
+						Delete
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>

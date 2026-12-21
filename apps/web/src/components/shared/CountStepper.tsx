@@ -24,41 +24,44 @@ export function CountStepper({
 	const labelId = useId();
 
 	return (
-		<fieldset aria-labelledby={labelId} className="flex min-w-0 flex-col gap-2">
-			<div className="flex items-center justify-between gap-3 sm:flex-col sm:items-start sm:justify-start sm:gap-2">
+		<fieldset
+			aria-labelledby={labelId}
+			className="flex min-w-0 items-center justify-between gap-3 p-3"
+		>
+			<div className="flex min-w-0 flex-col gap-0.5">
 				<span id={labelId} className="text-sm font-medium">
 					{label}
 				</span>
-				<div className="flex items-center gap-2">
-					<Button
-						type="button"
-						variant="outline"
-						size="icon-lg"
-						aria-label={`Decrease ${label.toLowerCase()}, now ${valueText}`}
-						disabled={value <= min}
-						onClick={() => onChange(value - 1)}
-					>
-						<MinusIcon />
-					</Button>
-					<output
-						aria-live="polite"
-						className="min-w-12 text-center font-medium tabular-nums"
-					>
-						{valueText}
-					</output>
-					<Button
-						type="button"
-						variant="outline"
-						size="icon-lg"
-						aria-label={`Increase ${label.toLowerCase()}, now ${valueText}`}
-						disabled={value >= max}
-						onClick={() => onChange(value + 1)}
-					>
-						<PlusIcon />
-					</Button>
-				</div>
+				{hint && <p className="text-sm text-muted-foreground">{hint}</p>}
 			</div>
-			{hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+			<div className="flex shrink-0 items-center gap-1">
+				<Button
+					type="button"
+					variant="outline"
+					size="icon-lg"
+					aria-label={`Decrease ${label.toLowerCase()}, now ${valueText}`}
+					disabled={value <= min}
+					onClick={() => onChange(value - 1)}
+				>
+					<MinusIcon />
+				</Button>
+				<output
+					aria-live="polite"
+					className="min-w-16 text-center text-sm font-medium whitespace-nowrap tabular-nums"
+				>
+					{valueText}
+				</output>
+				<Button
+					type="button"
+					variant="outline"
+					size="icon-lg"
+					aria-label={`Increase ${label.toLowerCase()}, now ${valueText}`}
+					disabled={value >= max}
+					onClick={() => onChange(value + 1)}
+				>
+					<PlusIcon />
+				</Button>
+			</div>
 		</fieldset>
 	);
 }
