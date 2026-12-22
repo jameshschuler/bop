@@ -449,3 +449,11 @@ export function formatWinner(
 export function formatMyResult(result: Pick<MyResult, "rank">): string {
 	return `You came ${ordinal(result.rank)}`;
 }
+
+export function trackList(results: MixResult[]): string {
+	return results
+		.flatMap((result) => result.picks)
+		.sort((a, b) => b.votes - a.votes)
+		.map((pick) => `${pick.artist} - ${pick.title}`)
+		.join("\n");
+}
