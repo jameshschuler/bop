@@ -5,9 +5,11 @@ import type {
 	MixResult,
 	MixStatus,
 	MixSummary,
+	MixWinner,
+	MyResult,
 	NewMix,
 } from "#/types/api";
-import { formatVotes, plural } from "./format";
+import { formatVotes, ordinal, plural } from "./format";
 import { tidyName } from "./players";
 
 export const maxThemeLength = 100;
@@ -416,4 +418,34 @@ export function headerArtwork(
 				? mix.ballot
 				: mix.myPicks;
 	return songs.find((song) => song.artworkUrl)?.artworkUrl ?? null;
+}
+
+export function formatMixProgress(
+	mix: Pick<MixListItem, "status" | "progress">,
+): string | null {
+	if (!mix.progress || mix.progress.total === 0) {
+		return null;
+	}
+	const { done, total } = mix.progress;
+	switch (mix.status) {
+		case "picking":
+			return `${done} of ${total} picked`;
+		case "voting":
+			return `${done} of ${total} voted`;
+		default:
+			return null;
+	}
+}
+
+export function formatWinner(
+	winner: Pick<MixWinner, "displayName" | "ties">,
+): string {
+	if (winner.ties === 0) {
+		return `${winner.displayName} won`;
+	}
+	return `${winner.displayName} and ${plural(winner.ties, "other", "others")} tied`;
+}
+
+export function formatMyResult(result: Pick<MyResult, "rank">): string {
+	return `You came ${ordinal(result.rank)}`;
 }

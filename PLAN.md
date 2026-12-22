@@ -115,3 +115,5 @@ Song search uses Bop's own developer token, signed with a MusicKit key, so it wo
 - In-app notifications
 - Achievements
 - Player avatars, shown in standings, results and who's picked or voted
+- Dark mode
+- Theme ideas when starting a mix, and a "pick for me" option that suggests a song

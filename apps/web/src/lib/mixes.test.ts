@@ -8,10 +8,13 @@ import {
 	formatCountdown,
 	formatDateTime,
 	formatDays,
+	formatMixProgress,
 	formatMixStatus,
+	formatMyResult,
 	formatPicksLeft,
 	formatResultDetail,
 	formatVotesLeft,
+	formatWinner,
 	headerArtwork,
 	isOpen,
 	type MixForm,
@@ -375,6 +378,9 @@ describe("nextStep", () => {
 		picks,
 		votes,
 		votesAllowed,
+		progress: null,
+		winner: null,
+		myResult: null,
 	});
 
 	it.each([
@@ -565,5 +571,41 @@ describe("editing a mix", () => {
 		expect(
 			parseMixEdit(voting, { ...initial, theme: "  " }, initial, now),
 		).toBeNull();
+	});
+});
+
+describe("formatMixProgress", () => {
+	it.each([
+		["picking", { done: 2, total: 5 }, "2 of 5 picked"],
+		["voting", { done: 0, total: 3 }, "0 of 3 voted"],
+		["voting", { done: 3, total: 3 }, "3 of 3 voted"],
+	] as const)("%s with %o is %s", (status, progress, want) => {
+		expect(formatMixProgress({ status, progress })).toBe(want);
+	});
+
+	it.each([
+		["done", null],
+		["scoring", { done: 2, total: 3 }],
+		["done", { done: 2, total: 3 }],
+		["voting", { done: 0, total: 0 }],
+		["picking", { done: 0, total: 0 }],
+	] as const)("is null when %s with %o", (status, progress) => {
+		expect(formatMixProgress({ status, progress })).toBeNull();
+	});
+});
+
+describe("formatWinner", () => {
+	it.each([
+		[0, "Ana won"],
+		[1, "Ana and 1 other tied"],
+		[2, "Ana and 2 others tied"],
+	])("with %i ties is %s", (ties, want) => {
+		expect(formatWinner({ displayName: "Ana", ties })).toBe(want);
+	});
+});
+
+describe("formatMyResult", () => {
+	it("names your place", () => {
+		expect(formatMyResult({ rank: 2 })).toBe("You came 2nd");
 	});
 });
