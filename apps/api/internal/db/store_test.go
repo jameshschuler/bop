@@ -841,6 +841,13 @@ func TestAvatars(t *testing.T) {
 	if _, err := d.store.GetAvatar(ctx, ana); !errors.Is(err, pgx.ErrNoRows) {
 		t.Errorf("err after delete = %v, want no rows", err)
 	}
+	readded, err := d.store.SetAvatar(ctx, db.SetAvatarParams{UserID: ana, Image: []byte("third"), ContentType: "image/png", Source: "upload"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if readded == url || readded == again {
+		t.Errorf("url after removing and adding again = %q, want one no browser has cached", readded)
+	}
 }
 
 func TestPlayerStats(t *testing.T) {
@@ -860,7 +867,10 @@ func TestPlayerStats(t *testing.T) {
 	d.vote(t, second, bo, anaSecond)
 	d.vote(t, second, cy, anaSecond)
 	d.vote(t, second, ana, boSecond)
-	for _, id := range []uuid.UUID{first, second} {
+	noVotes := d.newMix(t, clubID, -2*time.Hour, -time.Hour)
+	d.newPick(t, noVotes, ana)
+	d.newPick(t, noVotes, bo)
+	for _, id := range []uuid.UUID{first, second, noVotes} {
 		if _, err := d.store.ScoreMix(ctx, scoringRow(id), mix.Score); err != nil {
 			t.Fatal(err)
 		}
@@ -870,8 +880,8 @@ func TestPlayerStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stats.Clubs != 2 || stats.MixesPlayed != 2 || stats.Wins != 2 || stats.Podiums != 2 || stats.Votes != 3 || stats.Points != 9 {
-		t.Errorf("Ana's stats = %+v, want 2 clubs, 2 mixes, 2 wins, 2 podiums, 3 votes and 9 points", stats)
+	if stats.Clubs != 2 || stats.MixesPlayed != 3 || stats.Wins != 2 || stats.Podiums != 2 || stats.Votes != 3 || stats.Points != 9 {
+		t.Errorf("Ana's stats = %+v, want 2 clubs, 3 mixes, and 2 wins and 2 podiums since the mix with no votes doesn't count, 3 votes and 9 points", stats)
 	}
 	var best struct {
 		ID    uuid.UUID
@@ -895,7 +905,7 @@ func TestPlayerStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cyStats.MixesPlayed != 1 || cyStats.BestPick != nil {
-		t.Errorf("Cy's stats = %+v, want one mix and no best pick, since nobody voted for Cy", cyStats)
+	if cyStats.MixesPlayed != 1 || cyStats.Podiums != 0 || cyStats.BestPick != nil {
+		t.Errorf("Cy's stats = %+v, want one mix with no podium and no best pick, since nobody voted for Cy", cyStats)
 	}
 }

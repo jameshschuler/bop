@@ -32,8 +32,8 @@ const getPlayerStats = `-- name: GetPlayerStats :one
 select
   (select count(*) from bop.club_players cp where cp.user_id = $1)::int as clubs,
   count(r.mix_id)::int as mixes_played,
-  (count(*) filter (where r.rank = 1))::int as wins,
-  (count(*) filter (where r.rank <= 3))::int as podiums,
+  (count(*) filter (where r.rank = 1 and r.votes > 0))::int as wins,
+  (count(*) filter (where r.rank <= 3 and r.votes > 0 and r.voted))::int as podiums,
   coalesce(sum(r.points), 0)::int as points,
   coalesce(sum(r.votes), 0)::int as votes,
   (
@@ -41,11 +41,10 @@ select
       'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url, 'theme', m.theme, 'votes', count(v.pick_id))
     from bop.picks p
     join bop.mixes m on m.id = p.mix_id
-    left join bop.votes v on v.pick_id = p.id
+    join bop.votes v on v.pick_id = p.id
     where p.user_id = $1 and m.scored_at is not null
     group by p.id, m.theme
-    having count(v.pick_id) > 0
-    order by count(v.pick_id) desc, p.created_at desc
+    order by count(v.pick_id) desc, p.created_at
     limit 1
   )::json as best_pick
 from bop.mix_results r

@@ -16,7 +16,7 @@ import (
 	"github.com/jameshschuler/bop/apps/api/internal/gravatar"
 )
 
-const testAvatarURL = `{"avatarUrl":"/api/v1/avatars/6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f?v=1"}`
+const testAvatarURL = `{"avatarUrl":"/api/v1/avatars/6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f?v=3b8f2c1d-9a4e-4f6b-8c2d-7e1a5b9c0d3f"}`
 
 func testPNG(t *testing.T, side int) string {
 	t.Helper()
@@ -121,27 +121,41 @@ func TestGetAvatar(t *testing.T) {
 	img := testPNG(t, 64)
 	store := &fakeStore{avatars: map[uuid.UUID]db.SetAvatarParams{testUser.ID: {Image: []byte(img), ContentType: "image/png"}}}
 	srv := newTestServer(t, store)
+	base := srv.URL + "/api/v1/avatars/" + testUser.ID.String()
 
-	res, err := http.Get(srv.URL + "/api/v1/avatars/" + testUser.ID.String() + "?v=1")
-	if err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name      string
+		url       string
+		wantCache string
+	}{
+		{"current version is cached for good", base + "?v=" + testAvatarVersion.String(), "public, max-age=31536000, immutable"},
+		{"old version is checked every time", base + "?v=0a1b2c3d-0000-4000-8000-000000000000", "no-cache"},
+		{"no version is checked every time", base, "no-cache"},
 	}
-	defer func() { _ = res.Body.Close() }()
-	var got bytes.Buffer
-	if _, err := got.ReadFrom(res.Body); err != nil {
-		t.Fatal(err)
-	}
-	if res.StatusCode != http.StatusOK || got.String() != img {
-		t.Fatalf("status = %d with %d bytes, want 200 with the saved image", res.StatusCode, got.Len())
-	}
-	for header, want := range map[string]string{
-		"Content-Type":           "image/png",
-		"Cache-Control":          "public, max-age=31536000, immutable",
-		"X-Content-Type-Options": "nosniff",
-	} {
-		if got := res.Header.Get(header); got != want {
-			t.Errorf("%s = %q, want %q", header, got, want)
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := http.Get(tt.url)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = res.Body.Close() }()
+			var got bytes.Buffer
+			if _, err := got.ReadFrom(res.Body); err != nil {
+				t.Fatal(err)
+			}
+			if res.StatusCode != http.StatusOK || got.String() != img {
+				t.Fatalf("status = %d with %d bytes, want 200 with the saved image", res.StatusCode, got.Len())
+			}
+			for header, want := range map[string]string{
+				"Content-Type":           "image/png",
+				"Cache-Control":          tt.wantCache,
+				"X-Content-Type-Options": "nosniff",
+			} {
+				if got := res.Header.Get(header); got != want {
+					t.Errorf("%s = %q, want %q", header, got, want)
+				}
+			}
+		})
 	}
 }
 
@@ -161,7 +175,7 @@ func TestGetMeWithAvatar(t *testing.T) {
 
 	_, body := do(t, http.MethodGet, srv.URL+"/api/v1/me", "")
 
-	if want := `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","avatarUrl":"/api/v1/avatars/6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f?v=1"}`; body != want {
+	if want := `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","avatarUrl":"/api/v1/avatars/6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f?v=3b8f2c1d-9a4e-4f6b-8c2d-7e1a5b9c0d3f"}`; body != want {
 		t.Errorf("body = %s, want %s", body, want)
 	}
 }

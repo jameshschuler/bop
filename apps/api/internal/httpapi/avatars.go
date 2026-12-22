@@ -38,7 +38,11 @@ func (s *Server) getAvatar(w http.ResponseWriter, r *http.Request) error {
 		return fmt.Errorf("get avatar: %w", err)
 	}
 	w.Header().Set("Content-Type", found.ContentType)
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	if r.URL.Query().Get("v") == found.Version.String() {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	_, err = w.Write(found.Image)
 	return err

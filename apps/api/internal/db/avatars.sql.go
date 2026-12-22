@@ -21,18 +21,19 @@ func (q *Queries) DeleteAvatar(ctx context.Context, userID uuid.UUID) error {
 }
 
 const getAvatar = `-- name: GetAvatar :one
-select image, content_type from bop.avatars where user_id = $1
+select image, content_type, version from bop.avatars where user_id = $1
 `
 
 type GetAvatarRow struct {
-	Image       []byte `json:"image"`
-	ContentType string `json:"contentType"`
+	Image       []byte    `json:"image"`
+	ContentType string    `json:"contentType"`
+	Version     uuid.UUID `json:"version"`
 }
 
 func (q *Queries) GetAvatar(ctx context.Context, userID uuid.UUID) (GetAvatarRow, error) {
 	row := q.db.QueryRow(ctx, getAvatar, userID)
 	var i GetAvatarRow
-	err := row.Scan(&i.Image, &i.ContentType)
+	err := row.Scan(&i.Image, &i.ContentType, &i.Version)
 	return i, err
 }
 
@@ -40,8 +41,9 @@ const setAvatar = `-- name: SetAvatar :one
 insert into bop.avatars (user_id, image, content_type, source)
 values ($1, $2, $3, $4)
 on conflict (user_id) do update
-set image = excluded.image, content_type = excluded.content_type, source = excluded.source, updated_at = now()
-returning bop.avatar_path(user_id, updated_at)::text
+set image = excluded.image, content_type = excluded.content_type, source = excluded.source,
+  version = gen_random_uuid(), updated_at = now()
+returning bop.avatar_path(user_id, version)::text
 `
 
 type SetAvatarParams struct {

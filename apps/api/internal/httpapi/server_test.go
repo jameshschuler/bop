@@ -17,6 +17,8 @@ import (
 
 const allowedOrigin = "http://localhost:3100"
 
+var testAvatarVersion = uuid.MustParse("3b8f2c1d-9a4e-4f6b-8c2d-7e1a5b9c0d3f")
+
 var testUser = auth.User{ID: uuid.MustParse("6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f")}
 
 type fakeStore struct {
@@ -214,7 +216,7 @@ func (f *fakeStore) avatarURL(userID uuid.UUID) string {
 	if _, ok := f.avatars[userID]; !ok {
 		return ""
 	}
-	return "/api/v1/avatars/" + userID.String() + "?v=1"
+	return "/api/v1/avatars/" + userID.String() + "?v=" + testAvatarVersion.String()
 }
 
 func (f *fakeStore) SetAvatar(_ context.Context, arg db.SetAvatarParams) (string, error) {
@@ -233,7 +235,7 @@ func (f *fakeStore) GetAvatar(_ context.Context, userID uuid.UUID) (db.GetAvatar
 	if !ok {
 		return db.GetAvatarRow{}, pgx.ErrNoRows
 	}
-	return db.GetAvatarRow{Image: saved.Image, ContentType: saved.ContentType}, nil
+	return db.GetAvatarRow{Image: saved.Image, ContentType: saved.ContentType, Version: testAvatarVersion}, nil
 }
 
 func (f *fakeStore) DeleteAvatar(_ context.Context, userID uuid.UUID) error {

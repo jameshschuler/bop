@@ -72,6 +72,7 @@ type BopAvatar struct {
 	Image       []byte    `json:"image"`
 	ContentType string    `json:"contentType"`
 	Source      string    `json:"source"`
+	Version     uuid.UUID `json:"version"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
