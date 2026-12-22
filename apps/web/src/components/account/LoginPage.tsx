@@ -21,12 +21,7 @@ export function LoginPage() {
 	}
 	return (
 		<section className="flex w-full flex-col gap-6 sm:mx-auto sm:mt-8 sm:max-w-sm sm:rounded-lg sm:border sm:border-border sm:bg-card sm:p-6">
-			<div className="flex flex-col gap-1">
-				<h1 className="text-xl font-semibold">Log in to Bop</h1>
-				<p className="text-muted-foreground">
-					We'll email you a code. No password needed.
-				</p>
-			</div>
+			<h1 className="text-xl font-semibold">Log in or sign up</h1>
 			{user?.is_anonymous && (
 				<Notice
 					title="You're playing as a guest"

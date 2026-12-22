@@ -66,7 +66,8 @@ export function LoginCodeForm({
 			className="flex flex-col gap-4"
 		>
 			<p className="break-words text-sm text-muted-foreground">
-				We sent a code to {email}.
+				Enter the code we sent to{" "}
+				<span className="font-medium text-foreground">{email}</span>.
 			</p>
 			<div className="flex flex-col gap-2">
 				<Label htmlFor={`${kind}-code`}>Code</Label>

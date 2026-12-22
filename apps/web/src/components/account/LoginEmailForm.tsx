@@ -33,6 +33,7 @@ export function LoginEmailForm({ kind, onSent }: LoginEmailFormProps) {
 					value={email}
 					onChange={(event) => setEmail(event.target.value)}
 					autoComplete="email"
+					placeholder="you@example.com"
 					required
 				/>
 			</div>
@@ -47,7 +48,7 @@ export function LoginEmailForm({ kind, onSent }: LoginEmailFormProps) {
 				disabled={trimmedEmail === "" || sendCode.isPending}
 				className="w-full"
 			>
-				{sendCode.isPending ? "Sending…" : "Send code"}
+				{sendCode.isPending ? "Sending…" : "Continue"}
 			</Button>
 		</form>
 	);

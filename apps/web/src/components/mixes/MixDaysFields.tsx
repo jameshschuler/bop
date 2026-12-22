@@ -1,4 +1,5 @@
 import { CountStepper } from "#/components/shared/CountStepper";
+import { SettingsGroup } from "#/components/shared/SettingsGroup";
 import {
 	formatDateTime,
 	formatDays,
@@ -22,7 +23,7 @@ export function MixDaysFields({
 	pickingClosed = false,
 }: MixDaysFieldsProps) {
 	return (
-		<div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+		<SettingsGroup title="How long it runs">
 			{!pickingClosed && (
 				<CountStepper
 					label="Picking"
@@ -43,6 +44,6 @@ export function MixDaysFields({
 				onChange={(votingDays) => onChange({ ...form, votingDays })}
 				hint={`Closes ${formatDateTime(closeTimes.votesCloseAt.toISOString())}`}
 			/>
-		</div>
+		</SettingsGroup>
 	);
 }
