@@ -14,8 +14,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jameshschuler/bop/apps/api/internal/applemusic"
 	"github.com/jameshschuler/bop/apps/api/internal/auth"
+	"github.com/jameshschuler/bop/apps/api/internal/avatar"
 	"github.com/jameshschuler/bop/apps/api/internal/config"
 	"github.com/jameshschuler/bop/apps/api/internal/db"
+	"github.com/jameshschuler/bop/apps/api/internal/gravatar"
 	"github.com/jameshschuler/bop/apps/api/internal/httpapi"
 )
 
@@ -52,7 +54,7 @@ func run() error {
 	supabase := auth.NewSupabase(cfg.SupabaseURL, cfg.SupabasePublishableKey)
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           httpapi.NewHandler(db.NewStore(pool), appleMusic, supabase.Middleware, cfg.AllowedOrigins),
+		Handler:           httpapi.NewHandler(db.NewStore(pool), appleMusic, gravatar.New(gravatar.URL, avatar.MaxBytes), supabase.Middleware, cfg.AllowedOrigins),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

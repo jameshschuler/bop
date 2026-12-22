@@ -4,7 +4,7 @@ import { ApiError } from "./http-errors";
 const auth = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("./supabase", () => ({ supabase: { auth } }));
 
-const { api, publicApi } = await import("./api");
+const { api, apiAssetUrl, publicApi } = await import("./api");
 
 const fetchMock = vi.fn();
 
@@ -65,6 +65,14 @@ describe("publicApi", () => {
 
 		await expect(publicApi("/invites/NOPE")).rejects.toEqual(
 			new ApiError(404, "invite not found"),
+		);
+	});
+});
+
+describe("apiAssetUrl", () => {
+	it("puts the API's origin in front of a path it returned", () => {
+		expect(apiAssetUrl("/api/v1/avatars/u1?v=2")).toBe(
+			"http://api.test/api/v1/avatars/u1?v=2",
 		);
 	});
 });

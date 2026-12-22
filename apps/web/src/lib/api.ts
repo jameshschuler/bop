@@ -18,6 +18,10 @@ export async function publicApi<T>(path: string): Promise<T> {
 	return readResponse<T>(await fetch(apiUrl(path)));
 }
 
+export function apiAssetUrl(path: string): string {
+	return `${import.meta.env.VITE_API_URL}${path}`;
+}
+
 function apiUrl(path: string): string {
-	return `${import.meta.env.VITE_API_URL}/api/v1${path}`;
+	return apiAssetUrl(`/api/v1${path}`);
 }

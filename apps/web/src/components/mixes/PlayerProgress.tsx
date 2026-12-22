@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { PlayerAvatar } from "#/components/shared/PlayerAvatar";
 import type { PlayerProgress as Progress } from "#/lib/mixes";
 
 export function PlayerProgress({ progress }: { progress: Progress }) {
@@ -16,7 +17,14 @@ export function PlayerProgress({ progress }: { progress: Progress }) {
 						key={row.userId}
 						className="flex min-w-0 items-center justify-between gap-3 p-3"
 					>
-						<span className="min-w-0 truncate">{row.displayName}</span>
+						<span className="flex min-w-0 items-center gap-2">
+							<PlayerAvatar
+								name={row.displayName}
+								avatarUrl={row.avatarUrl}
+								size="sm"
+							/>
+							<span className="truncate">{row.displayName}</span>
+						</span>
 						<span
 							className={cn(
 								"whitespace-nowrap text-sm tabular-nums",

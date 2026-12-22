@@ -8,6 +8,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -472,6 +473,10 @@ func TestConstraintNames(t *testing.T) {
 		constraint string
 		run        func() error
 	}{
+		{"avatar before picking a name", db.AvatarPlayerKey, func() error {
+			_, err := d.store.SetAvatar(ctx, db.SetAvatarParams{UserID: stranger, Image: []byte{1}, ContentType: "image/png", Source: "upload"})
+			return err
+		}},
 		{"club owner who isn't a player", db.ClubOwnerKey, func() error {
 			_, err := d.store.CreateClub(ctx, db.CreateClubParams{Name: "Friday Bangers", OwnerID: stranger, InviteCode: uuid.NewString(), PicksPerPlayer: 1, VotesPerPlayer: 1, PodiumPoints: []int32{3}})
 			return err
@@ -759,5 +764,138 @@ func TestUpdateMixOnlyInTheExpectedStage(t *testing.T) {
 		if err != nil || updated != tt.want {
 			t.Errorf("UpdateMix() expecting %s = %d, %v, want %d", tt.status, updated, err, tt.want)
 		}
+	}
+}
+
+func TestAvatars(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana, bo := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo")
+	clubID := d.newClub(t, ana, bo)
+	mixID := d.newMix(t, clubID, time.Hour, 2*time.Hour)
+
+	url, err := d.store.SetAvatar(ctx, db.SetAvatarParams{UserID: ana, Image: []byte("first"), ContentType: "image/png", Source: "upload"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(url, "/api/v1/avatars/"+ana.String()+"?v=") {
+		t.Errorf("url = %q, want Ana's versioned avatar path", url)
+	}
+	again, err := d.store.SetAvatar(ctx, db.SetAvatarParams{UserID: ana, Image: []byte("second"), ContentType: "image/jpeg", Source: "gravatar"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again == url {
+		t.Errorf("url after replacing = %q, want a new version so browsers reload it", again)
+	}
+	saved, err := d.store.GetAvatar(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(saved.Image) != "second" || saved.ContentType != "image/jpeg" {
+		t.Errorf("saved = %s %q, want the replacement", saved.ContentType, saved.Image)
+	}
+
+	player, err := d.store.GetPlayer(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := d.store.GetPlayer(ctx, bo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if player.AvatarURL != again || other.AvatarURL != "" {
+		t.Errorf("avatar URLs = %q and %q, want Ana's and none for Bo", player.AvatarURL, other.AvatarURL)
+	}
+
+	type withAvatar struct {
+		DisplayName string
+		AvatarURL   *string
+	}
+	wantAvatars := func(t *testing.T, raw json.RawMessage) {
+		t.Helper()
+		var players []withAvatar
+		if err := json.Unmarshal(raw, &players); err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range players {
+			if hasAvatar := p.AvatarURL != nil && *p.AvatarURL == again; hasAvatar != (p.DisplayName == "Ana") {
+				t.Errorf("%s's avatar = %v, want only Ana's set", p.DisplayName, p.AvatarURL)
+			}
+		}
+	}
+	club, err := d.store.GetClubForPlayer(ctx, db.GetClubForPlayerParams{ID: clubID, UserID: bo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantAvatars(t, club.Players)
+	found, err := d.store.GetMixForPlayer(ctx, db.GetMixForPlayerParams{ID: mixID, UserID: bo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantAvatars(t, found.Players)
+
+	if err := d.store.DeleteAvatar(ctx, ana); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.store.GetAvatar(ctx, ana); !errors.Is(err, pgx.ErrNoRows) {
+		t.Errorf("err after delete = %v, want no rows", err)
+	}
+}
+
+func TestPlayerStats(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana, bo, cy := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo"), d.newPlayer(t, "Cy")
+	clubID := d.newClub(t, ana, bo, cy)
+	d.newClub(t, ana)
+
+	first := d.newMix(t, clubID, -4*time.Hour, -3*time.Hour)
+	anaFirst, boFirst := d.newPick(t, first, ana), d.newPick(t, first, bo)
+	d.vote(t, first, bo, anaFirst)
+	d.vote(t, first, ana, boFirst)
+	second := d.newMix(t, clubID, -2*time.Hour, -time.Hour)
+	anaSecond, boSecond := d.newPick(t, second, ana), d.newPick(t, second, bo)
+	d.newPick(t, second, cy)
+	d.vote(t, second, bo, anaSecond)
+	d.vote(t, second, cy, anaSecond)
+	d.vote(t, second, ana, boSecond)
+	for _, id := range []uuid.UUID{first, second} {
+		if _, err := d.store.ScoreMix(ctx, scoringRow(id), mix.Score); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	stats, err := d.store.GetPlayerStats(ctx, ana)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stats.Clubs != 2 || stats.MixesPlayed != 2 || stats.Wins != 2 || stats.Podiums != 2 || stats.Votes != 3 || stats.Points != 9 {
+		t.Errorf("Ana's stats = %+v, want 2 clubs, 2 mixes, 2 wins, 2 podiums, 3 votes and 9 points", stats)
+	}
+	var best struct {
+		ID    uuid.UUID
+		Votes int
+	}
+	if err := json.Unmarshal(stats.BestPick, &best); err != nil {
+		t.Fatal(err)
+	}
+	if best.ID != anaSecond || best.Votes != 2 {
+		t.Errorf("best pick = %+v, want her 2-vote pick from the second mix", best)
+	}
+
+	newcomer, err := d.store.GetPlayerStats(ctx, d.newPlayer(t, "Dee"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newcomer.MixesPlayed != 0 || newcomer.Points != 0 || newcomer.BestPick != nil {
+		t.Errorf("newcomer's stats = %+v, want zeros and no best pick", newcomer)
+	}
+	cyStats, err := d.store.GetPlayerStats(ctx, cy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cyStats.MixesPlayed != 1 || cyStats.BestPick != nil {
+		t.Errorf("Cy's stats = %+v, want one mix and no best pick, since nobody voted for Cy", cyStats)
 	}
 }

@@ -32,7 +32,7 @@ select m.id, m.club_id, c.name as club_name, c.owner_id, m.theme, m.picks_close_
   m.picks_per_player, m.votes_per_player,
   bop.mix_status_now(m.picks_close_at, m.votes_close_at, m.scored_at) as status,
   (
-    select json_agg(json_build_object('userId', cp.user_id, 'displayName', pl.display_name,
+    select json_agg(json_build_object('userId', cp.user_id, 'displayName', pl.display_name, 'avatarUrl', bop.avatar_url(cp.user_id),
       'picks', (select count(*) from bop.picks p where p.mix_id = m.id and p.user_id = cp.user_id),
       'votes', (select count(*) from bop.votes v where v.mix_id = m.id and v.voter_id = cp.user_id),
       'votesAllowed', bop.votes_allowed(m.id, cp.user_id)) order by pl.display_name)
@@ -56,7 +56,7 @@ select m.id, m.club_id, c.name as club_name, c.owner_id, m.theme, m.picks_close_
   (select count(*) from bop.votes v where v.mix_id = m.id and v.voter_id = @user_id)::int as votes_used,
   bop.votes_allowed(m.id, @user_id) as votes_allowed,
   coalesce((
-    select json_agg(json_build_object('userId', r.user_id, 'displayName', pl.display_name,
+    select json_agg(json_build_object('userId', r.user_id, 'displayName', pl.display_name, 'avatarUrl', bop.avatar_url(r.user_id),
       'rank', r.rank, 'votes', r.votes, 'voted', r.voted, 'points', r.points,
       'picks', (
         select json_agg(json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist, 'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url,

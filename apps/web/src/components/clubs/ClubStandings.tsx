@@ -1,4 +1,5 @@
 import { Notice } from "#/components/shared/Notice";
+import { PlayerAvatar } from "#/components/shared/PlayerAvatar";
 import { formatStandingDetail, hasResults } from "#/lib/clubs";
 import { formatPoints } from "#/lib/format";
 import type { Club } from "#/types/api";
@@ -25,6 +26,11 @@ export function ClubStandings({ club }: { club: Club }) {
 								{player.rank}
 							</span>
 						)}
+						<PlayerAvatar
+							name={player.displayName}
+							avatarUrl={player.avatarUrl}
+							size="lg"
+						/>
 						<div className="flex min-w-0 flex-1 flex-col">
 							<span className="flex min-w-0 items-center gap-2">
 								<span className="truncate font-medium">

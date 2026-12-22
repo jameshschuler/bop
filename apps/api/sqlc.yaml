@@ -44,4 +44,5 @@ sql:
           bop_mix_status: MixStatus
           artwork_url: ArtworkURL
           preview_url: PreviewURL
+          avatar_url: AvatarURL
           isrc: ISRC

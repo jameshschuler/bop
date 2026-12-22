@@ -13,8 +13,12 @@ import (
 )
 
 type Store interface {
-	GetPlayerName(ctx context.Context, userID uuid.UUID) (string, error)
-	SetPlayerName(ctx context.Context, arg db.SetPlayerNameParams) (string, error)
+	GetPlayer(ctx context.Context, userID uuid.UUID) (db.GetPlayerRow, error)
+	SetPlayerName(ctx context.Context, arg db.SetPlayerNameParams) (db.SetPlayerNameRow, error)
+	GetPlayerStats(ctx context.Context, userID uuid.UUID) (db.GetPlayerStatsRow, error)
+	SetAvatar(ctx context.Context, arg db.SetAvatarParams) (string, error)
+	GetAvatar(ctx context.Context, userID uuid.UUID) (db.GetAvatarRow, error)
+	DeleteAvatar(ctx context.Context, userID uuid.UUID) error
 	CreateClub(ctx context.Context, arg db.CreateClubParams) (uuid.UUID, error)
 	ListClubsForPlayer(ctx context.Context, userID uuid.UUID) ([]db.ListClubsForPlayerRow, error)
 	GetClubForPlayer(ctx context.Context, arg db.GetClubForPlayerParams) (db.GetClubForPlayerRow, error)
@@ -40,12 +44,13 @@ type Store interface {
 }
 
 type Server struct {
-	store Store
-	songs Songs
+	store     Store
+	songs     Songs
+	gravatars Gravatars
 }
 
-func NewHandler(store Store, songs Songs, authenticate func(http.Handler) http.Handler, allowedOrigins []string) http.Handler {
-	s := &Server{store: store, songs: songs}
+func NewHandler(store Store, songs Songs, gravatars Gravatars, authenticate func(http.Handler) http.Handler, allowedOrigins []string) http.Handler {
+	s := &Server{store: store, songs: songs, gravatars: gravatars}
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID, middleware.Recoverer)
 	router.Use(cors.Handler(cors.Options{
@@ -59,11 +64,16 @@ func NewHandler(store Store, songs Songs, authenticate func(http.Handler) http.H
 
 	router.Route("/api/v1", func(r chi.Router) {
 		r.Get("/invites/{code}", handle(s.getInvite))
+		r.Get("/avatars/{userID}", handle(s.getAvatar))
 
 		r.Group(func(r chi.Router) {
 			r.Use(authenticate)
 			r.Get("/me", handle(s.getMe))
 			r.Put("/me/name", handle(s.setName))
+			r.Get("/me/stats", handle(s.getStats))
+			r.Put("/me/avatar", handle(s.setAvatar))
+			r.Post("/me/avatar/gravatar", handle(s.useGravatar))
+			r.Delete("/me/avatar", handle(s.removeAvatar))
 			r.Get("/clubs", handle(s.listClubs))
 			r.Post("/clubs", handle(s.createClub))
 			r.Get("/clubs/{clubID}", handle(s.getClub))
