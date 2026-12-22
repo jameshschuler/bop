@@ -217,6 +217,7 @@ export function isOpen(mix: Pick<MixSummary, "status">): boolean {
 export interface ProgressRow {
 	userId: string;
 	displayName: string;
+	avatarUrl: string | null;
 	label: string;
 	done: boolean;
 }
@@ -237,6 +238,7 @@ function progressRow(
 	return {
 		userId: player.userId,
 		displayName: player.displayName,
+		avatarUrl: player.avatarUrl,
 		done,
 		label: done ? doneLabel : count === 0 ? "Not yet" : `${count} of ${needed}`,
 	};

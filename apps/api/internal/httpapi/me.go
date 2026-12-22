@@ -18,23 +18,28 @@ const maxDisplayNameLength = 50
 type meResponse struct {
 	ID          string  `json:"id"`
 	DisplayName *string `json:"displayName"`
+	AvatarURL   *string `json:"avatarUrl"`
 }
 
-func newMeResponse(user auth.User, displayName *string) meResponse {
-	return meResponse{ID: user.ID.String(), DisplayName: displayName}
+func newMeResponse(user auth.User, displayName, avatarURL string) meResponse {
+	me := meResponse{ID: user.ID.String(), DisplayName: &displayName}
+	if avatarURL != "" {
+		me.AvatarURL = &avatarURL
+	}
+	return me
 }
 
 func (s *Server) getMe(w http.ResponseWriter, r *http.Request) error {
 	user := auth.FromContext(r.Context())
-	name, err := s.store.GetPlayerName(r.Context(), user.ID)
+	player, err := s.store.GetPlayer(r.Context(), user.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		httpjson.Write(w, http.StatusOK, newMeResponse(user, nil))
+		httpjson.Write(w, http.StatusOK, meResponse{ID: user.ID.String()})
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("get player name: %w", err)
+		return fmt.Errorf("get player: %w", err)
 	}
-	httpjson.Write(w, http.StatusOK, newMeResponse(user, &name))
+	httpjson.Write(w, http.StatusOK, newMeResponse(user, player.DisplayName, player.AvatarURL))
 	return nil
 }
 
@@ -57,6 +62,15 @@ func (s *Server) setName(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return fmt.Errorf("set player name: %w", err)
 	}
-	httpjson.Write(w, http.StatusOK, newMeResponse(user, &saved))
+	httpjson.Write(w, http.StatusOK, newMeResponse(user, saved.DisplayName, saved.AvatarURL))
+	return nil
+}
+
+func (s *Server) getStats(w http.ResponseWriter, r *http.Request) error {
+	stats, err := s.store.GetPlayerStats(r.Context(), auth.FromContext(r.Context()).ID)
+	if err != nil {
+		return fmt.Errorf("get player stats: %w", err)
+	}
+	httpjson.Write(w, http.StatusOK, stats)
 	return nil
 }

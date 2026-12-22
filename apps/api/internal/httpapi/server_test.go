@@ -23,6 +23,11 @@ type fakeStore struct {
 	names   map[uuid.UUID]string
 	saveErr error
 
+	avatars   map[uuid.UUID]db.SetAvatarParams
+	avatarErr error
+	stats     db.GetPlayerStatsRow
+	statsErr  error
+
 	created   []db.CreateClubParams
 	createErr error
 	clubs     []db.ListClubsForPlayerRow
@@ -182,23 +187,67 @@ func (f fakeSongs) Song(_ context.Context, id string) (applemusic.Song, error) {
 	return song, nil
 }
 
-func (f *fakeStore) GetPlayerName(_ context.Context, userID uuid.UUID) (string, error) {
+func (f *fakeStore) GetPlayer(_ context.Context, userID uuid.UUID) (db.GetPlayerRow, error) {
 	name, ok := f.names[userID]
 	if !ok {
-		return "", pgx.ErrNoRows
+		return db.GetPlayerRow{}, pgx.ErrNoRows
 	}
-	return name, nil
+	return db.GetPlayerRow{DisplayName: name, AvatarURL: f.avatarURL(userID)}, nil
 }
 
-func (f *fakeStore) SetPlayerName(_ context.Context, arg db.SetPlayerNameParams) (string, error) {
+func (f *fakeStore) SetPlayerName(_ context.Context, arg db.SetPlayerNameParams) (db.SetPlayerNameRow, error) {
 	if f.saveErr != nil {
-		return "", f.saveErr
+		return db.SetPlayerNameRow{}, f.saveErr
 	}
 	if f.names == nil {
 		f.names = map[uuid.UUID]string{}
 	}
 	f.names[arg.UserID] = arg.DisplayName
-	return arg.DisplayName, nil
+	return db.SetPlayerNameRow{DisplayName: arg.DisplayName, AvatarURL: f.avatarURL(arg.UserID)}, nil
+}
+
+func (f *fakeStore) GetPlayerStats(context.Context, uuid.UUID) (db.GetPlayerStatsRow, error) {
+	return f.stats, f.statsErr
+}
+
+func (f *fakeStore) avatarURL(userID uuid.UUID) string {
+	if _, ok := f.avatars[userID]; !ok {
+		return ""
+	}
+	return "/api/v1/avatars/" + userID.String() + "?v=1"
+}
+
+func (f *fakeStore) SetAvatar(_ context.Context, arg db.SetAvatarParams) (string, error) {
+	if f.avatarErr != nil {
+		return "", f.avatarErr
+	}
+	if f.avatars == nil {
+		f.avatars = map[uuid.UUID]db.SetAvatarParams{}
+	}
+	f.avatars[arg.UserID] = arg
+	return f.avatarURL(arg.UserID), nil
+}
+
+func (f *fakeStore) GetAvatar(_ context.Context, userID uuid.UUID) (db.GetAvatarRow, error) {
+	saved, ok := f.avatars[userID]
+	if !ok {
+		return db.GetAvatarRow{}, pgx.ErrNoRows
+	}
+	return db.GetAvatarRow{Image: saved.Image, ContentType: saved.ContentType}, nil
+}
+
+func (f *fakeStore) DeleteAvatar(_ context.Context, userID uuid.UUID) error {
+	delete(f.avatars, userID)
+	return nil
+}
+
+type fakeGravatars struct {
+	image []byte
+	err   error
+}
+
+func (f fakeGravatars) Image(context.Context, string) ([]byte, error) {
+	return f.image, f.err
 }
 
 func (f *fakeStore) CreateClub(_ context.Context, arg db.CreateClubParams) (uuid.UUID, error) {
@@ -248,7 +297,12 @@ func signedInAs(user auth.User) func(http.Handler) http.Handler {
 
 func newTestServerWith(t *testing.T, store *fakeStore, songs fakeSongs, user auth.User) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(NewHandler(store, songs, signedInAs(user), []string{allowedOrigin}))
+	return newServer(t, store, songs, fakeGravatars{}, user)
+}
+
+func newServer(t *testing.T, store *fakeStore, songs fakeSongs, gravatars fakeGravatars, user auth.User) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(NewHandler(store, songs, gravatars, signedInAs(user), []string{allowedOrigin}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -319,7 +373,7 @@ func TestAPIRequiresAuthentication(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 		})
 	}
-	srv := httptest.NewServer(NewHandler(&fakeStore{}, fakeSongs{}, reject, []string{allowedOrigin}))
+	srv := httptest.NewServer(NewHandler(&fakeStore{}, fakeSongs{}, fakeGravatars{}, reject, []string{allowedOrigin}))
 	t.Cleanup(srv.Close)
 
 	tests := []struct {
@@ -333,6 +387,11 @@ func TestAPIRequiresAuthentication(t *testing.T) {
 		{http.MethodGet, "/api/v1/mixes/" + testMixID.String(), http.StatusUnauthorized},
 		{http.MethodPost, "/api/v1/invites/" + testInviteCode + "/join", http.StatusUnauthorized},
 		{http.MethodGet, "/api/v1/invites/" + testInviteCode, http.StatusNotFound},
+		{http.MethodGet, "/api/v1/me/stats", http.StatusUnauthorized},
+		{http.MethodPut, "/api/v1/me/avatar", http.StatusUnauthorized},
+		{http.MethodPost, "/api/v1/me/avatar/gravatar", http.StatusUnauthorized},
+		{http.MethodDelete, "/api/v1/me/avatar", http.StatusUnauthorized},
+		{http.MethodGet, "/api/v1/avatars/" + testUser.ID.String(), http.StatusNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {

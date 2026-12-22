@@ -51,7 +51,7 @@ func TestMiddleware(t *testing.T) {
 		wantStatus     int
 		wantUser       User
 	}{
-		{"valid token", http.StatusOK, player, "Bearer " + goodToken, http.StatusOK, User{ID: testUserID}},
+		{"valid token", http.StatusOK, player, "Bearer " + goodToken, http.StatusOK, User{ID: testUserID, Email: "sam@example.com"}},
 		{"guest", http.StatusOK, guest, "Bearer " + goodToken, http.StatusOK, User{ID: testUserID, Anonymous: true}},
 		{"no header", http.StatusOK, player, "", http.StatusUnauthorized, User{}},
 		{"wrong scheme", http.StatusOK, player, "Basic " + goodToken, http.StatusUnauthorized, User{}},

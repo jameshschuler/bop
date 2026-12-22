@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ClubsNewRouteImport } from './routes/clubs/new'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as ClubsClubIdIndexRouteImport } from './routes/clubs/$clubId/index'
@@ -33,6 +34,11 @@ const HealthRoute = HealthRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClubsNewRoute = ClubsNewRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/clubs/new': typeof ClubsNewRoute
   '/join/$code': typeof JoinCodeRoute
   '/clubs/$clubId/edit': typeof ClubsClubIdEditRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/clubs/new': typeof ClubsNewRoute
   '/join/$code': typeof JoinCodeRoute
   '/clubs/$clubId/edit': typeof ClubsClubIdEditRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
   '/clubs/new': typeof ClubsNewRoute
   '/join/$code': typeof JoinCodeRoute
   '/clubs/$clubId/edit': typeof ClubsClubIdEditRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/health'
     | '/login'
+    | '/profile'
     | '/clubs/new'
     | '/join/$code'
     | '/clubs/$clubId/edit'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/health'
     | '/login'
+    | '/profile'
     | '/clubs/new'
     | '/join/$code'
     | '/clubs/$clubId/edit'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/health'
     | '/login'
+    | '/profile'
     | '/clubs/new'
     | '/join/$code'
     | '/clubs/$clubId/edit'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HealthRoute: typeof HealthRoute
   LoginRoute: typeof LoginRoute
+  ProfileRoute: typeof ProfileRoute
   ClubsNewRoute: typeof ClubsNewRoute
   JoinCodeRoute: typeof JoinCodeRoute
   ClubsClubIdEditRoute: typeof ClubsClubIdEditRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clubs/new': {
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HealthRoute: HealthRoute,
   LoginRoute: LoginRoute,
+  ProfileRoute: ProfileRoute,
   ClubsNewRoute: ClubsNewRoute,
   JoinCodeRoute: JoinCodeRoute,
   ClubsClubIdEditRoute: ClubsClubIdEditRoute,

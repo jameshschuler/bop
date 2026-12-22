@@ -16,6 +16,7 @@ import (
 
 type User struct {
 	ID        uuid.UUID
+	Email     string
 	Anonymous bool
 }
 
@@ -88,6 +89,7 @@ func (s *Supabase) Verify(ctx context.Context, token string) (User, error) {
 
 	var body struct {
 		ID          uuid.UUID `json:"id"`
+		Email       string    `json:"email"`
 		IsAnonymous bool      `json:"is_anonymous"`
 	}
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
@@ -96,7 +98,7 @@ func (s *Supabase) Verify(ctx context.Context, token string) (User, error) {
 	if body.ID == uuid.Nil {
 		return User{}, errors.New("supabase user has no id")
 	}
-	return User{ID: body.ID, Anonymous: body.IsAnonymous}, nil
+	return User{ID: body.ID, Email: body.Email, Anonymous: body.IsAnonymous}, nil
 }
 
 func WithUser(ctx context.Context, user User) context.Context {

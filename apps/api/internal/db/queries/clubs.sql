@@ -24,7 +24,7 @@ order by cp.joined_at desc;
 
 -- name: GetClubForPlayer :one
 select c.id, c.name, c.owner_id, c.invite_code, c.picks_per_player, c.votes_per_player, c.points_per_vote, c.podium_points, c.allow_guests,
-  (select json_agg(json_build_object('userId', cp.user_id, 'displayName', p.display_name, 'joinedAt', cp.joined_at,
+  (select json_agg(json_build_object('userId', cp.user_id, 'displayName', p.display_name, 'avatarUrl', bop.avatar_url(cp.user_id), 'joinedAt', cp.joined_at,
       'points', st.points, 'rank', st.rank, 'votes', st.votes, 'wins', st.wins, 'mixesPlayed', st.mixes_played) order by st.rank, cp.joined_at, p.display_name)
     from bop.club_standings st
     join bop.club_players cp on cp.club_id = st.club_id and cp.user_id = st.user_id
