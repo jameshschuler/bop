@@ -71,11 +71,32 @@ export interface MixSummary {
 	status: MixStatus;
 }
 
+export interface MixWinner {
+	displayName: string;
+	ties: number;
+	title: string;
+	artist: string;
+	artworkUrl: string | null;
+}
+
+export interface MixProgress {
+	done: number;
+	total: number;
+}
+
+export interface MyResult {
+	rank: number;
+	points: number;
+}
+
 export interface MixListItem extends MixSummary {
 	picksPerPlayer: number;
 	picks: number;
 	votes: number;
 	votesAllowed: number;
+	progress: MixProgress | null;
+	winner: MixWinner | null;
+	myResult: MyResult | null;
 }
 
 export interface Song {

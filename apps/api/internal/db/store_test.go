@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 	"sync"
 	"testing"
@@ -562,6 +563,107 @@ func TestMixSummaries(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("Ana's clubs = %+v, want the club with no mixes in the list", anaClubs)
+	}
+}
+
+func TestMixSummaryDetails(t *testing.T) {
+	d := newTestDB(t)
+	ctx := context.Background()
+	ana, bo, cy := d.newPlayer(t, "Ana"), d.newPlayer(t, "Bo"), d.newPlayer(t, "Cy")
+
+	picking := d.newMix(t, d.newClub(t, ana, bo, cy), time.Hour, 2*time.Hour)
+	d.newPick(t, picking, ana)
+
+	voting := d.newMix(t, d.newClub(t, ana, bo, cy), -time.Hour, time.Hour)
+	anaPick := d.newPick(t, voting, ana)
+	d.newPick(t, voting, bo)
+	d.vote(t, voting, bo, anaPick)
+
+	scoring := d.newMix(t, d.newClub(t, ana, bo, cy), -2*time.Hour, -time.Hour)
+	d.newPick(t, scoring, bo)
+
+	tied := d.newMix(t, d.newClub(t, ana, bo, cy), -2*time.Hour, -time.Hour)
+	anaTied, boTied := d.newPick(t, tied, ana), d.newPick(t, tied, bo)
+	d.vote(t, tied, bo, anaTied)
+	d.vote(t, tied, ana, boTied)
+
+	noVotes := d.newMix(t, d.newClub(t, ana, bo, cy), -2*time.Hour, -time.Hour)
+	d.newPick(t, noVotes, ana)
+	d.newPick(t, noVotes, bo)
+
+	noPicks := d.newMix(t, d.newClub(t, ana, bo, cy), -2*time.Hour, -time.Hour)
+
+	sitOut := d.newMix(t, d.newClub(t, ana, bo, cy), -2*time.Hour, -time.Hour)
+	anaSitOut := d.newPick(t, sitOut, ana)
+	d.newPick(t, sitOut, cy)
+	d.vote(t, sitOut, cy, anaSitOut)
+
+	for _, id := range []uuid.UUID{tied, noVotes, noPicks, sitOut} {
+		if _, err := d.store.ScoreMix(ctx, scoringRow(id), mix.Score); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	type progress struct{ Done, Total int }
+	type winner struct {
+		DisplayName string
+		Ties        int
+		Title       string
+		Artist      string
+		ArtworkURL  *string
+	}
+	type result struct{ Rank, Points int }
+	type summary struct {
+		ID       uuid.UUID
+		Status   string
+		Progress *progress
+		Winner   *winner
+		MyResult *result
+	}
+
+	clubs, err := d.store.ListClubsForPlayer(ctx, bo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[uuid.UUID]summary{}
+	for _, c := range clubs {
+		var latest summary
+		if err := json.Unmarshal(c.LatestMix, &latest); err != nil {
+			t.Fatal(err)
+		}
+		byID[latest.ID] = latest
+	}
+
+	tests := []struct {
+		name string
+		id   uuid.UUID
+		want summary
+	}{
+		{"picking counts players with all their picks", picking, summary{Status: "picking", Progress: &progress{1, 3}}},
+		{"voting counts players who picked and used all their votes", voting, summary{Status: "voting", Progress: &progress{1, 2}}},
+		{"scoring has no progress or winner yet", scoring, summary{Status: "scoring"}},
+		{"a tie names the first winner by name, with the player's result", tied, summary{
+			Status:   "done",
+			Winner:   &winner{DisplayName: "Ana", Ties: 1, Title: "Time to Pretend", Artist: "MGMT"},
+			MyResult: &result{Rank: 1, Points: 4},
+		}},
+		{"nobody getting a vote means no winner", noVotes, summary{Status: "done", MyResult: &result{Rank: 1, Points: 0}}},
+		{"no picks means no winner and no result", noPicks, summary{Status: "done"}},
+		{"a player who sat out has no result", sitOut, summary{
+			Status: "done",
+			Winner: &winner{DisplayName: "Ana", Title: "Time to Pretend", Artist: "MGMT"},
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := byID[tt.id]
+			tt.want.ID = tt.id
+			if !reflect.DeepEqual(got, tt.want) {
+				gotJSON, _ := json.Marshal(got)
+				wantJSON, _ := json.Marshal(tt.want)
+				t.Errorf("summary = %s, want %s", gotJSON, wantJSON)
+			}
+		})
 	}
 }
 
