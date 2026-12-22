@@ -1,5 +1,5 @@
 import { Input } from "#/components/ui/input";
-import { CopyLinkButton } from "./CopyLinkButton";
+import { CopyButton } from "./CopyButton";
 
 interface LinkFieldProps {
 	label: string;
@@ -13,10 +13,10 @@ export function LinkField({ label, url }: LinkFieldProps) {
 				readOnly
 				value={url}
 				aria-label={label}
-				className="min-w-0 flex-1"
+				className="h-9 min-w-0 flex-1"
 				onClick={(event) => event.currentTarget.select()}
 			/>
-			<CopyLinkButton url={url} />
+			<CopyButton text={url} />
 		</div>
 	);
 }

@@ -26,6 +26,7 @@ import {
 	refetchDelay,
 	stageIndex,
 	tickInterval,
+	trackList,
 } from "./mixes";
 
 const now = new Date(2026, 11, 17, 18, 30);
@@ -607,5 +608,49 @@ describe("formatWinner", () => {
 describe("formatMyResult", () => {
 	it("names your place", () => {
 		expect(formatMyResult({ rank: 2 })).toBe("You came 2nd");
+	});
+});
+
+describe("trackList", () => {
+	const pick = (title: string, artist: string, votes: number) => ({
+		id: title,
+		appleMusicId: title,
+		title,
+		artist,
+		artworkUrl: null,
+		previewUrl: null,
+		votes,
+	});
+	const result = (rank: number, picks: ReturnType<typeof pick>[]) => ({
+		userId: String(rank),
+		displayName: "Ana",
+		avatarUrl: null,
+		rank,
+		votes: picks.reduce((sum, p) => sum + p.votes, 0),
+		voted: true,
+		points: 0,
+		picks,
+	});
+
+	it("lists one artist and title per line, most votes first", () => {
+		expect(
+			trackList([
+				result(1, [pick("Midnight City", "M83", 3), pick("Wait", "M83", 1)]),
+				result(2, [pick("Time to Pretend", "MGMT", 2)]),
+			]),
+		).toBe("M83 - Midnight City\nMGMT - Time to Pretend\nM83 - Wait");
+	});
+
+	it("keeps rank order for songs with the same votes", () => {
+		expect(
+			trackList([
+				result(1, [pick("Dancing On My Own", "Robyn", 2)]),
+				result(2, [pick("Hey Ya!", "Outkast", 2)]),
+			]),
+		).toBe("Robyn - Dancing On My Own\nOutkast - Hey Ya!");
+	});
+
+	it("is empty when nobody picked", () => {
+		expect(trackList([])).toBe("");
 	});
 });
