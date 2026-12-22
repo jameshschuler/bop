@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CircleUserIcon, LogOutIcon } from "lucide-react";
+import { CircleUserIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
+import { PlayerAvatar } from "#/components/shared/PlayerAvatar";
 import { Button, buttonVariants } from "#/components/ui/button";
 import {
 	DropdownMenu,
@@ -13,11 +15,13 @@ import {
 } from "#/components/ui/dropdown-menu";
 import { useAuthUser } from "#/hooks/useAuthUser";
 import { useLogOut } from "#/hooks/useLogOut";
+import { meQuery } from "#/lib/queries";
 import { GuestLogOutDialog } from "./GuestLogOutDialog";
 
 export function AccountMenu() {
 	const user = useAuthUser();
 	const logOut = useLogOut();
+	const { data: me } = useQuery({ ...meQuery, enabled: Boolean(user) });
 	const [confirmingLogOut, setConfirmingLogOut] = useState(false);
 
 	if (user === undefined) {
@@ -38,9 +42,20 @@ export function AccountMenu() {
 		<>
 			<DropdownMenu>
 				<DropdownMenuTrigger
-					render={<Button variant="ghost" size="icon" aria-label="Account" />}
+					render={
+						<Button
+							variant="ghost"
+							size="icon-lg"
+							className="size-10 rounded-full"
+							aria-label="Account"
+						/>
+					}
 				>
-					<CircleUserIcon />
+					{me?.displayName ? (
+						<PlayerAvatar name={me.displayName} avatarUrl={me.avatarUrl} />
+					) : (
+						<CircleUserIcon />
+					)}
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" className="w-60">
 					<DropdownMenuGroup>
@@ -49,6 +64,10 @@ export function AccountMenu() {
 						</DropdownMenuLabel>
 					</DropdownMenuGroup>
 					<DropdownMenuSeparator />
+					<DropdownMenuItem render={<Link to="/profile" />}>
+						<UserIcon className="text-muted-foreground" />
+						Profile
+					</DropdownMenuItem>
 					<DropdownMenuItem
 						disabled={logOut.isPending}
 						closeOnClick={user.is_anonymous}

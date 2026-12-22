@@ -214,7 +214,14 @@ describe("playerProgress", () => {
 		picks: number,
 		votes: number,
 		votesAllowed = 3,
-	) => ({ userId: displayName, displayName, picks, votes, votesAllowed });
+	) => ({
+		userId: displayName,
+		displayName,
+		avatarUrl: null,
+		picks,
+		votes,
+		votesAllowed,
+	});
 	const base = {
 		picksPerPlayer: 2,
 		players: [player("Ana", 2, 3), player("Bo", 1, 1), player("Cy", 0, 0)],
@@ -225,9 +232,27 @@ describe("playerProgress", () => {
 			title: "Who's picked",
 			summary: "1 of 3 done",
 			rows: [
-				{ userId: "Ana", displayName: "Ana", label: "Picked", done: true },
-				{ userId: "Bo", displayName: "Bo", label: "1 of 2", done: false },
-				{ userId: "Cy", displayName: "Cy", label: "Not yet", done: false },
+				{
+					userId: "Ana",
+					displayName: "Ana",
+					avatarUrl: null,
+					label: "Picked",
+					done: true,
+				},
+				{
+					userId: "Bo",
+					displayName: "Bo",
+					avatarUrl: null,
+					label: "1 of 2",
+					done: false,
+				},
+				{
+					userId: "Cy",
+					displayName: "Cy",
+					avatarUrl: null,
+					label: "Not yet",
+					done: false,
+				},
 			],
 		});
 	});
@@ -237,8 +262,20 @@ describe("playerProgress", () => {
 			title: "Who's voted",
 			summary: "1 of 2 done",
 			rows: [
-				{ userId: "Ana", displayName: "Ana", label: "Voted", done: true },
-				{ userId: "Bo", displayName: "Bo", label: "1 of 3", done: false },
+				{
+					userId: "Ana",
+					displayName: "Ana",
+					avatarUrl: null,
+					label: "Voted",
+					done: true,
+				},
+				{
+					userId: "Bo",
+					displayName: "Bo",
+					avatarUrl: null,
+					label: "1 of 3",
+					done: false,
+				},
 			],
 		});
 	});
@@ -294,6 +331,7 @@ describe("endStageCopy", () => {
 	const player = (picks: number) => ({
 		userId: "u",
 		displayName: "Sam",
+		avatarUrl: null,
 		picks,
 		votes: 0,
 		votesAllowed: 0,
@@ -453,6 +491,7 @@ describe("headerArtwork", () => {
 					{
 						userId: "u",
 						displayName: "Ana",
+						avatarUrl: null,
 						rank: 1,
 						votes: 3,
 						voted: true,

@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { PlayerAvatar } from "#/components/shared/PlayerAvatar";
 import { formatPoints, formatVotes } from "#/lib/format";
 import { formatResultDetail } from "#/lib/mixes";
 import type { MixResult } from "#/types/api";
@@ -25,6 +26,11 @@ export function ResultRow({ result, isMe }: ResultRowProps) {
 				</span>
 				<div className="flex min-w-0 flex-1 flex-col">
 					<span className="flex min-w-0 items-center gap-2 font-medium">
+						<PlayerAvatar
+							name={result.displayName}
+							avatarUrl={result.avatarUrl}
+							size="sm"
+						/>
 						<span className="truncate">{result.displayName}</span>
 						{isMe && (
 							<span className="shrink-0 font-normal text-muted-foreground">

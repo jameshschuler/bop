@@ -1,6 +1,7 @@
 export interface Me {
 	id: string;
 	displayName: string | null;
+	avatarUrl: string | null;
 }
 
 export interface ClubSummary {
@@ -18,6 +19,7 @@ export interface ClubSummary {
 export interface ClubPlayer {
 	userId: string;
 	displayName: string;
+	avatarUrl: string | null;
 	joinedAt: string;
 	points: number;
 	rank: number;
@@ -138,6 +140,7 @@ export interface ResultPick extends Pick {
 export interface MixResult {
 	userId: string;
 	displayName: string;
+	avatarUrl: string | null;
 	rank: number;
 	votes: number;
 	voted: boolean;
@@ -153,6 +156,7 @@ export interface BallotSong extends Pick {
 export interface MixPlayer {
 	userId: string;
 	displayName: string;
+	avatarUrl: string | null;
 	picks: number;
 	votes: number;
 	votesAllowed: number;
@@ -166,4 +170,20 @@ export interface NewMix {
 
 export interface MixRef {
 	id: string;
+}
+
+export interface BestPick extends Song {
+	appleMusicId: string;
+	theme: string;
+	votes: number;
+}
+
+export interface PlayerStats {
+	clubs: number;
+	mixesPlayed: number;
+	wins: number;
+	podiums: number;
+	points: number;
+	votes: number;
+	bestPick: BestPick | null;
 }

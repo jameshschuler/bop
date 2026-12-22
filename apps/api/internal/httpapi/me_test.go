@@ -1,12 +1,14 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jameshschuler/bop/apps/api/internal/db"
 )
 
 func TestGetMe(t *testing.T) {
@@ -15,8 +17,8 @@ func TestGetMe(t *testing.T) {
 		names    map[uuid.UUID]string
 		wantBody string
 	}{
-		{"no name yet", nil, `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":null}`},
-		{"named", map[uuid.UUID]string{testUser.ID: "Sam"}, `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam"}`},
+		{"no name yet", nil, `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":null,"avatarUrl":null}`},
+		{"named", map[uuid.UUID]string{testUser.ID: "Sam"}, `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam","avatarUrl":null}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,7 +45,7 @@ func TestSetName(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", status, body)
 	}
-	if want := `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam Rivera"}`; body != want {
+	if want := `{"id":"6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f","displayName":"Sam Rivera","avatarUrl":null}`; body != want {
 		t.Errorf("body = %s, want %s", body, want)
 	}
 	if got := store.names[testUser.ID]; got != "Sam Rivera" {
@@ -99,5 +101,32 @@ func TestSetNameStoreFails(t *testing.T) {
 	}
 	if want := `{"error":"internal server error"}`; body != want {
 		t.Errorf("body = %s, want %s", body, want)
+	}
+}
+
+func TestGetStats(t *testing.T) {
+	tests := []struct {
+		name     string
+		store    *fakeStore
+		wantCode int
+		wantBody string
+	}{
+		{"new player", &fakeStore{}, http.StatusOK,
+			`{"clubs":0,"mixesPlayed":0,"wins":0,"podiums":0,"points":0,"votes":0,"bestPick":null}`},
+		{"with a best pick", &fakeStore{stats: db.GetPlayerStatsRow{Clubs: 2, MixesPlayed: 5, Wins: 1, Podiums: 3, Points: 21, Votes: 9, BestPick: json.RawMessage(`{"title":"Midnight City","votes":4}`)}}, http.StatusOK,
+			`{"clubs":2,"mixesPlayed":5,"wins":1,"podiums":3,"points":21,"votes":9,"bestPick":{"title":"Midnight City","votes":4}}`},
+		{"query fails", &fakeStore{statsErr: errors.New("connection reset")}, http.StatusInternalServerError,
+			`{"error":"internal server error"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := newTestServer(t, tt.store)
+
+			status, body := do(t, http.MethodGet, srv.URL+"/api/v1/me/stats", "")
+
+			if status != tt.wantCode || body != tt.wantBody {
+				t.Errorf("status = %d, body = %s, want %d %s", status, body, tt.wantCode, tt.wantBody)
+			}
+		})
 	}
 }

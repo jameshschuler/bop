@@ -67,6 +67,15 @@ func (e MixStatus) Valid() bool {
 	return false
 }
 
+type BopAvatar struct {
+	UserID      uuid.UUID `json:"userId"`
+	Image       []byte    `json:"image"`
+	ContentType string    `json:"contentType"`
+	Source      string    `json:"source"`
+	Version     uuid.UUID `json:"version"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
 type BopClubStanding struct {
 	ClubID      uuid.UUID `json:"clubId"`
 	UserID      uuid.UUID `json:"userId"`

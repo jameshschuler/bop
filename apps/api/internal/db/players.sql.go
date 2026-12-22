@@ -7,19 +7,73 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 )
 
-const getPlayerName = `-- name: GetPlayerName :one
-select display_name from bop.players where user_id = $1
+const getPlayer = `-- name: GetPlayer :one
+select display_name, coalesce(bop.avatar_url(user_id), '')::text as avatar_url from bop.players where user_id = $1
 `
 
-func (q *Queries) GetPlayerName(ctx context.Context, userID uuid.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, getPlayerName, userID)
-	var display_name string
-	err := row.Scan(&display_name)
-	return display_name, err
+type GetPlayerRow struct {
+	DisplayName string `json:"displayName"`
+	AvatarURL   string `json:"avatarUrl"`
+}
+
+func (q *Queries) GetPlayer(ctx context.Context, userID uuid.UUID) (GetPlayerRow, error) {
+	row := q.db.QueryRow(ctx, getPlayer, userID)
+	var i GetPlayerRow
+	err := row.Scan(&i.DisplayName, &i.AvatarURL)
+	return i, err
+}
+
+const getPlayerStats = `-- name: GetPlayerStats :one
+select
+  (select count(*) from bop.club_players cp where cp.user_id = $1)::int as clubs,
+  count(r.mix_id)::int as mixes_played,
+  (count(*) filter (where r.rank = 1 and r.votes > 0))::int as wins,
+  (count(*) filter (where r.rank <= 3 and r.votes > 0 and r.voted))::int as podiums,
+  coalesce(sum(r.points), 0)::int as points,
+  coalesce(sum(r.votes), 0)::int as votes,
+  (
+    select json_build_object('id', p.id, 'appleMusicId', p.apple_music_id, 'title', p.title, 'artist', p.artist,
+      'artworkUrl', p.artwork_url, 'previewUrl', p.preview_url, 'theme', m.theme, 'votes', count(v.pick_id))
+    from bop.picks p
+    join bop.mixes m on m.id = p.mix_id
+    join bop.votes v on v.pick_id = p.id
+    where p.user_id = $1 and m.scored_at is not null
+    group by p.id, m.theme
+    order by count(v.pick_id) desc, p.created_at
+    limit 1
+  )::json as best_pick
+from bop.mix_results r
+where r.user_id = $1
+`
+
+type GetPlayerStatsRow struct {
+	Clubs       int32           `json:"clubs"`
+	MixesPlayed int32           `json:"mixesPlayed"`
+	Wins        int32           `json:"wins"`
+	Podiums     int32           `json:"podiums"`
+	Points      int32           `json:"points"`
+	Votes       int32           `json:"votes"`
+	BestPick    json.RawMessage `json:"bestPick"`
+}
+
+func (q *Queries) GetPlayerStats(ctx context.Context, userID uuid.UUID) (GetPlayerStatsRow, error) {
+	row := q.db.QueryRow(ctx, getPlayerStats, userID)
+	var i GetPlayerStatsRow
+	err := row.Scan(
+		&i.Clubs,
+		&i.MixesPlayed,
+		&i.Wins,
+		&i.Podiums,
+		&i.Points,
+		&i.Votes,
+		&i.BestPick,
+	)
+	return i, err
 }
 
 const setPlayerName = `-- name: SetPlayerName :one
@@ -27,7 +81,7 @@ insert into bop.players (user_id, display_name)
 values ($1, $2)
 on conflict (user_id) do update
 set display_name = excluded.display_name, updated_at = now()
-returning display_name
+returning display_name, coalesce(bop.avatar_url(user_id), '')::text as avatar_url
 `
 
 type SetPlayerNameParams struct {
@@ -35,9 +89,14 @@ type SetPlayerNameParams struct {
 	DisplayName string    `json:"displayName"`
 }
 
-func (q *Queries) SetPlayerName(ctx context.Context, arg SetPlayerNameParams) (string, error) {
+type SetPlayerNameRow struct {
+	DisplayName string `json:"displayName"`
+	AvatarURL   string `json:"avatarUrl"`
+}
+
+func (q *Queries) SetPlayerName(ctx context.Context, arg SetPlayerNameParams) (SetPlayerNameRow, error) {
 	row := q.db.QueryRow(ctx, setPlayerName, arg.UserID, arg.DisplayName)
-	var display_name string
-	err := row.Scan(&display_name)
-	return display_name, err
+	var i SetPlayerNameRow
+	err := row.Scan(&i.DisplayName, &i.AvatarURL)
+	return i, err
 }
