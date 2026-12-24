@@ -3,12 +3,15 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
 	HeadContent,
+	ScriptOnce,
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import { AppHeader } from "#/components/layout/AppHeader";
 import { PlayerProvider } from "#/contexts/player-context";
+import { ThemeProvider } from "#/contexts/theme-context";
+import { themeColors, themeScript } from "#/lib/theme";
 import appCss from "../styles.css?url";
 
 interface RouterContext {
@@ -29,12 +32,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			{ title: "Bop" },
 			{
 				name: "theme-color",
-				content: "#ffffff",
+				content: themeColors.light,
 				media: "(prefers-color-scheme: light)",
 			},
 			{
 				name: "theme-color",
-				content: "#0a0a0a",
+				content: themeColors.dark,
 				media: "(prefers-color-scheme: dark)",
 			},
 		],
@@ -57,17 +60,20 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en">
+		<html lang="en" suppressHydrationWarning>
 			<head>
 				<HeadContent />
+				<ScriptOnce>{themeScript}</ScriptOnce>
 			</head>
 			<body>
-				<PlayerProvider>
-					<AppHeader />
-					<main className="mx-auto w-full max-w-5xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+2rem)] pl-[max(1rem,env(safe-area-inset-left))] sm:pt-6">
-						{children}
-					</main>
-				</PlayerProvider>
+				<ThemeProvider>
+					<PlayerProvider>
+						<AppHeader />
+						<main className="mx-auto w-full max-w-5xl pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+2rem)] pl-[max(1rem,env(safe-area-inset-left))] sm:pt-6">
+							{children}
+						</main>
+					</PlayerProvider>
+				</ThemeProvider>
 				<TanStackDevtools
 					config={{ position: "bottom-right" }}
 					plugins={[

@@ -52,7 +52,7 @@ export const exampleResults = [
 		title: "Time to Pretend",
 		artist: "MGMT",
 		points: 4,
-		tone: "bg-foreground",
+		tone: "bg-foreground dark:bg-muted-foreground",
 	},
 	{
 		rank: 3,
