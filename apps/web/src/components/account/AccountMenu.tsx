@@ -17,6 +17,7 @@ import { useAuthUser } from "#/hooks/useAuthUser";
 import { useLogOut } from "#/hooks/useLogOut";
 import { meQuery } from "#/lib/queries";
 import { GuestLogOutDialog } from "./GuestLogOutDialog";
+import { ThemeMenuGroup } from "./ThemeMenuGroup";
 
 export function AccountMenu() {
 	const user = useAuthUser();
@@ -68,6 +69,9 @@ export function AccountMenu() {
 						<UserIcon className="text-muted-foreground" />
 						Profile
 					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<ThemeMenuGroup />
+					<DropdownMenuSeparator />
 					<DropdownMenuItem
 						disabled={logOut.isPending}
 						closeOnClick={user.is_anonymous}
