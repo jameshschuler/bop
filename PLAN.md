@@ -100,7 +100,7 @@ Same as Pouch:
 
 - `apps/api`: Go, chi, pgx, sqlc, goose. `cmd/server` and `cmd/migrate`.
 - `apps/web`: TanStack Start, shadcn, Supabase Auth in the browser. The API checks the Supabase token on every request.
-- `render.yaml`: `bop-api` (Go) and `getbop` (web), both on the free plan.
+- `render.yaml`: `getbopapi` (Go) and `getbop` (web), both on the free plan.
 - Mobile first, and installable as a PWA (manifest and icons, no service worker).
 
 ### Apple Music limits
