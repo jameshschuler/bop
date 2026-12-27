@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { stageStyles } from "#/components/shared/stage-styles";
 import { mixStages } from "#/lib/mixes";
 
 export function StageBar({ current }: { current: number }) {
@@ -9,7 +10,7 @@ export function StageBar({ current }: { current: number }) {
 					key={stage}
 					className={cn(
 						"h-1.5 rounded-full",
-						i <= current ? "bg-primary" : "bg-muted",
+						i <= current ? stageStyles[i].bar : "bg-muted",
 					)}
 				/>
 			))}

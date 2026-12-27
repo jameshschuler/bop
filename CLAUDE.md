@@ -60,7 +60,13 @@ Bop is a song game: players in a club each pick a song for a themed mix, vote on
 
 ## UI & Frontend
 
-- **The design system is plain shadcn** (`base-nova` style on Base UI, `neutral` base color). The base is neutral, with one coral accent, `primary`. Use `text-foreground` and `text-muted-foreground` for hierarchy. Coral marks what matters: primary actions, active states, focus rings, the "your turn" dot, the stage bar and the winner. Text on coral is white (`text-primary-foreground`), never black. Album art is the only other color, including the blurred wash behind the mix header. Headings (`h1`) and the wordmark use the display font, Bricolage Grotesque; everything else uses the body font. Use `rounded-md` or `rounded-lg` for containers and inputs, and separate layers with `border border-border`, `bg-muted/50` or `shadow-sm` at most. No gradients, glows, colored shadows or `rounded-2xl`/`rounded-3xl`.
+- **The design system is plain shadcn** (`base-nova` style on Base UI), with grays tinted slightly toward violet. Use `text-foreground` and `text-muted-foreground` for hierarchy. Every color has a job:
+  - **Violet (`primary`)** marks what you can do: primary actions, active states, focus rings, the wordmark dot and the "your turn" dot. Text on violet is white (`text-primary-foreground`), never black.
+  - **Stage colors** show where a mix is: `stage-picking` (violet), `stage-voting` (pink) and `stage-results` (amber, with `text-stage-results-foreground`). They color the stage bar and stage badges, from `components/shared/stage-styles.ts`.
+  - **Podium colors** mark first to third: `gold`, `silver` and `bronze`, with `text-podium-foreground`, through `PodiumRank`. The winner's row and tag are gold.
+  - **Album art** is the only other color, including the blurred wash behind the mix header. Don't add new colors without a job like these.
+
+  Headings (`h1`) and the wordmark use the display font, Bricolage Grotesque; everything else uses the body font, Geist. Both are self-hosted in `public/fonts`. Use `rounded-md` or `rounded-lg` for containers and inputs, and separate layers with `border border-border`, `bg-muted/50` or `shadow-sm` at most. No gradients, glows, colored shadows or `rounded-2xl`/`rounded-3xl`.
 - **Use theme tokens, not raw colors.** Colors come from the CSS variables (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`) so dark mode works.
 - **Compose, don't hand-roll.** Build features from the `ui/` primitives (`Button`, `Card`, `Input`, `Dialog`, …) instead of raw elements with long class strings. If a primitive is missing, add it with `pnpm dlx shadcn@4.23.1 add <name>` from `apps/web` and decline overwriting existing files. Edit `ui/` files only to fix a bug.
 - **Use `cn()` for conditional classes.** Never build class strings with template literals or `+`.

@@ -1,5 +1,6 @@
 import { Notice } from "#/components/shared/Notice";
 import { PlayerAvatar } from "#/components/shared/PlayerAvatar";
+import { PodiumRank } from "#/components/shared/PodiumRank";
 import { formatStandingDetail, hasResults } from "#/lib/clubs";
 import { formatPoints } from "#/lib/format";
 import type { Club } from "#/types/api";
@@ -21,11 +22,7 @@ export function ClubStandings({ club }: { club: Club }) {
 						key={player.userId}
 						className="flex min-w-0 items-center gap-3 p-3"
 					>
-						{scored && (
-							<span className="w-6 shrink-0 font-display font-bold tabular-nums">
-								{player.rank}
-							</span>
-						)}
+						{scored && <PodiumRank rank={player.rank} />}
 						<PlayerAvatar
 							name={player.displayName}
 							avatarUrl={player.avatarUrl}

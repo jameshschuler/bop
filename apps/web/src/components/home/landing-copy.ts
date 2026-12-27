@@ -1,16 +1,19 @@
 export const landingSteps = [
 	{
 		title: "Start a club",
+		badge: "bg-primary text-primary-foreground",
 		description:
 			"Name it, set the rules and send one invite link to your friends.",
 	},
 	{
 		title: "Pick and vote",
+		badge: "bg-stage-voting text-primary-foreground",
 		description:
 			"Each mix has a theme. Everyone picks songs, then votes on the rest without knowing who picked them.",
 	},
 	{
 		title: "See who wins",
+		badge: "bg-gold text-podium-foreground",
 		description:
 			"Votes turn into points. Results show who picked what, and your club's standings add up over time.",
 	},

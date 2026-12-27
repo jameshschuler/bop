@@ -1,8 +1,8 @@
 import { cn } from "cn";
+import { StageBar } from "#/components/shared/StageBar";
 import { mixStages, stageIndex } from "#/lib/mixes";
 import type { Mix } from "#/types/api";
 import { MixStatusText } from "./MixStatusText";
-import { StageBar } from "./StageBar";
 
 export function StageSteps({ mix }: { mix: Mix }) {
 	const current = stageIndex(mix.status);
