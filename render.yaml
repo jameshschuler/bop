@@ -28,7 +28,7 @@ services:
         value: us
 
   - type: web
-    name: bop
+    name: getbop
     runtime: node
     plan: free
     branch: main
