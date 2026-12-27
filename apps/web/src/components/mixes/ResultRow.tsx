@@ -1,5 +1,7 @@
 import { cn } from "cn";
 import { PlayerAvatar } from "#/components/shared/PlayerAvatar";
+import { PodiumRank } from "#/components/shared/PodiumRank";
+import { WinnerTag } from "#/components/shared/WinnerTag";
 import { formatPoints, formatVotes } from "#/lib/format";
 import { formatResultDetail } from "#/lib/mixes";
 import type { MixResult } from "#/types/api";
@@ -14,16 +16,9 @@ export function ResultRow({ result, isMe }: ResultRowProps) {
 	const winner = result.rank === 1;
 
 	return (
-		<div className={cn("flex flex-col", winner && "bg-primary/10")}>
-			<div className="flex min-w-0 items-baseline gap-3 px-3 pt-3">
-				<span
-					className={cn(
-						"w-5 shrink-0 text-sm tabular-nums",
-						winner ? "font-semibold text-foreground" : "text-muted-foreground",
-					)}
-				>
-					{result.rank}
-				</span>
+		<div className={cn("flex flex-col", winner && "bg-gold/15")}>
+			<div className="flex min-w-0 items-start gap-3 px-3 pt-3">
+				<PodiumRank rank={result.rank} />
 				<div className="flex min-w-0 flex-1 flex-col">
 					<span className="flex min-w-0 items-center gap-2 font-medium">
 						<PlayerAvatar
@@ -37,11 +32,7 @@ export function ResultRow({ result, isMe }: ResultRowProps) {
 								(you)
 							</span>
 						)}
-						{winner && (
-							<span className="shrink-0 rounded-md bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
-								Winner
-							</span>
-						)}
+						{winner && <WinnerTag />}
 					</span>
 					<span className="text-sm tabular-nums text-muted-foreground">
 						{formatResultDetail(result)}

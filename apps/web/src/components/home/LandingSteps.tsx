@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { landingSteps } from "./landing-copy";
 
 export function LandingSteps() {
@@ -12,7 +13,12 @@ export function LandingSteps() {
 						key={step.title}
 						className="flex gap-3 rounded-lg bg-muted/50 p-4 sm:flex-col sm:gap-2"
 					>
-						<span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold tabular-nums text-primary-foreground">
+						<span
+							className={cn(
+								"flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums",
+								step.badge,
+							)}
+						>
 							{i + 1}
 						</span>
 						<div className="flex flex-col gap-1">

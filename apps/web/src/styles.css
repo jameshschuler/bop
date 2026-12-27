@@ -2,6 +2,14 @@
 @import "tw-animate-css";
 
 @font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "Bricolage Grotesque";
   font-style: normal;
   font-weight: 600 800;
@@ -15,41 +23,49 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.995 0.003 293);
+  --foreground: oklch(0.17 0.02 293);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.17 0.02 293);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.17 0.02 293);
   --primary: oklch(0.54 0.22 293);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.965 0.008 293);
+  --secondary-foreground: oklch(0.22 0.02 293);
+  --muted: oklch(0.965 0.008 293);
+  --muted-foreground: oklch(0.52 0.025 293);
+  --accent: oklch(0.965 0.008 293);
+  --accent-foreground: oklch(0.22 0.02 293);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.915 0.01 293);
+  --input: oklch(0.915 0.01 293);
   --ring: var(--primary);
+  --stage-picking: var(--primary);
+  --stage-voting: oklch(0.55 0.21 355);
+  --stage-results: oklch(0.77 0.15 75);
+  --stage-results-foreground: oklch(0.27 0.06 60);
+  --gold: oklch(0.83 0.14 85);
+  --silver: oklch(0.84 0.012 270);
+  --bronze: oklch(0.72 0.11 55);
+  --podium-foreground: oklch(0.24 0.04 60);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --background: oklch(0.15 0.012 293);
+  --foreground: oklch(0.98 0.004 293);
+  --card: oklch(0.2 0.015 293);
+  --card-foreground: oklch(0.98 0.004 293);
+  --popover: oklch(0.2 0.015 293);
+  --popover-foreground: oklch(0.98 0.004 293);
   --primary: oklch(0.58 0.22 293);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.27 0.018 293);
+  --secondary-foreground: oklch(0.98 0.004 293);
+  --muted: oklch(0.27 0.018 293);
+  --muted-foreground: oklch(0.72 0.02 293);
+  --accent: oklch(0.27 0.018 293);
+  --accent-foreground: oklch(0.98 0.004 293);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -57,6 +73,7 @@
 }
 
 @theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -76,6 +93,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-stage-picking: var(--stage-picking);
+  --color-stage-voting: var(--stage-voting);
+  --color-stage-results: var(--stage-results);
+  --color-stage-results-foreground: var(--stage-results-foreground);
+  --color-gold: var(--gold);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
+  --color-podium-foreground: var(--podium-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
