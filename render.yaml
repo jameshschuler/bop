@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: bop-api
+    name: getbopapi
     runtime: go
     plan: free
     branch: main
